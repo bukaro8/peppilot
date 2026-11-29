@@ -3,7 +3,7 @@ import {
   parseApprovedDecimal,
 } from "@/lib/approved-protocol/decimal";
 
-export type StageDuration = { duration: number; unit: "days" | "weeks" };
+export type StageDuration = { duration: number | null; unit: "days" | "weeks" };
 
 export function calculateTimelineRanges(
   stages: StageDuration[],
@@ -11,15 +11,24 @@ export function calculateTimelineRanges(
 ) {
   let startDay = 1;
   return stages.map((stage, index) => {
+    if (finalOngoing && index === stages.length - 1) return { startDay, endDay: null };
+    if (stage.duration === null) throw new Error("Only the final stage can be ongoing.");
     const days = stage.duration * (stage.unit === "weeks" ? 7 : 1);
     if (!Number.isInteger(days) || days < 1)
       throw new Error("Stage durations must resolve to whole positive days.");
-    const endDay =
-      finalOngoing && index === stages.length - 1 ? null : startDay + days - 1;
+    const endDay = startDay + days - 1;
     const range = { endDay, startDay };
     startDay += days;
     return range;
   });
+}
+
+export function previewTimelineRanges(stages: StageDuration[], finalOngoing = false) {
+  try {
+    return calculateTimelineRanges(stages, finalOngoing);
+  } catch {
+    return null;
+  }
 }
 
 export function formatTimelineRange(

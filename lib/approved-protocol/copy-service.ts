@@ -63,7 +63,7 @@ function validateInput(input: ApprovedProtocolCopyInput, definition: ApprovedPro
   const name = input.name.trim();
   if (name.length < 3 || name.length > 100) throw new ApprovedProtocolError("Protocol name must be 3–100 characters.");
   if (input.stages.length < 1 || input.stages.length > 100) throw new ApprovedProtocolError("Add between 1 and 100 titration stages.");
-  if (definition.duration_type === "fixed_cycle" && (!input.durationDays || !Number.isInteger(input.durationDays) || input.durationDays < 1 || input.durationDays > 3650)) throw new ApprovedProtocolError("Choose a fixed duration between 1 and 3,650 days.");
+  if (input.durationDays !== null && (!Number.isInteger(input.durationDays) || input.durationDays < 1 || input.durationDays > 3650)) throw new ApprovedProtocolError("Choose a fixed duration between 1 and 3,650 days.");
   const included = input.stages
     .map((stage, originalIndex) => ({ ...stage, originalIndex: stage.sourceIndex ?? originalIndex }))
     .filter((stage) => stage.include);
@@ -79,6 +79,9 @@ function validateInput(input: ApprovedProtocolCopyInput, definition: ApprovedPro
     const startDay = (stage.startWeek - 1) * 7 + 1;
     const endDay = stage.endWeek === null ? null : stage.endWeek * 7;
     if (!Number.isFinite(stage.startWeek) || stage.startWeek < 1 || !isWholeDay(startDay) || (endDay !== null && (!isWholeDay(endDay) || endDay < startDay))) throw new ApprovedProtocolError(`Stage ${index + 1} has an invalid day range.`);
+    if (stage.endWeek === null && (input.durationDays !== null || index !== included.length - 1)) throw new ApprovedProtocolError("Only the final ongoing stage may have no end day.");
+    if (input.durationDays === null && index === included.length - 1 && stage.endWeek !== null) throw new ApprovedProtocolError("The final ongoing stage must have no end day.");
+    if (input.durationDays !== null && endDay !== null && endDay > input.durationDays) throw new ApprovedProtocolError("Stage end day must remain within the protocol duration.");
     if (!stage.route || stage.route === "not_reported" || stage.route === "injection_unspecified") throw new ApprovedProtocolError(`Choose a route for stage ${index + 1}.`);
     if (stage.frequencyType === "daily" && (!stage.administrationsPerDay || stage.administrationsPerDay < 1 || stage.administrationsPerDay > 12)) throw new ApprovedProtocolError(`Choose daily administrations for stage ${index + 1}.`);
     if (source.dose_basis === "combined_daily_mass" && (!stage.administrationsPerDay || stage.administrationsPerDay < 1 || stage.administrationsPerDay > 12)) throw new ApprovedProtocolError(`Choose daily administrations for stage ${index + 1}.`);
@@ -150,7 +153,9 @@ export async function createApprovedProtocolCopy(actor: AuthenticatedActor, raw:
   if (!preset) throw new ApprovedProtocolError("Approved protocol not found.");
   const input = validateInput(raw, preset.definition);
   const definition = structuredClone(preset.definition);
-  definition.duration_days = definition.duration_type === "fixed_cycle" ? input.durationDays : null;
+  definition.duration_type = input.durationDays !== null ? "fixed_cycle" : preset.durationType === "as_needed" ? "as_needed" : "open_ended";
+  definition.duration_days = input.durationDays;
+  definition.duration_weeks = input.durationDays === null ? null : input.durationDays / 7;
   definition.schedule = input.stages.map((stage) => {
     const original = structuredClone(preset.definition.schedule[stage.originalIndex]);
     original.dose_amount = Number(stage.doseAmount);
@@ -174,7 +179,7 @@ export async function createApprovedProtocolCopy(actor: AuthenticatedActor, raw:
         source_approved_preset_id, approved_definition, template_schedule_unchanged
       ) values (
         ${protocolId}, ${actor.userId}, ${input.name}, ${input.description}, ${input.durationDays},
-        ${preset.durationType}, 'approved_preset', ${preset.id}, ${JSON.stringify(definition)}::jsonb, false
+        ${definition.duration_type}, 'approved_preset', ${preset.id}, ${JSON.stringify(definition)}::jsonb, false
       )
     `;
     // Source indices refer to the immutable preset, not the edited/reordered copy.

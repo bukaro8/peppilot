@@ -16,6 +16,7 @@ import {
   TitrationTimeline,
 } from "@/components/protocol-titration/timeline";
 import { Button } from "@/components/ui/button";
+import { DoseDuration } from "@/components/protocol-titration/dose-duration";
 import { FrequencySelect } from "@/components/protocol-titration/frequency-select";
 import { formatApprovedDecimal } from "@/lib/approved-protocol/decimal";
 import type {
@@ -23,7 +24,7 @@ import type {
   ApprovedScheduleStage,
 } from "@/lib/approved-protocol/types";
 import {
-  calculateTimelineRanges,
+  previewTimelineRanges,
   convertMassUnit,
   formatTimelineRange,
   moveTimelineStage,
@@ -70,7 +71,7 @@ function makeRow(
   return {
     administrationsPerDay:
       stage.frequency.administrations_per_day?.toString() ?? "1",
-    days: String(sourceDays(stage, durationDays)),
+    days: stage.end_week === null && durationDays === null ? "" : String(sourceDays(stage, durationDays)),
     doseAmount: formatApprovedDecimal(stage.dose_amount),
     doseBasis: stage.dose_basis,
     doseUnit: stage.dose_unit,
@@ -126,22 +127,22 @@ export function ApprovedTitrationForm({
     ),
   );
   const [finalOngoing, setFinalOngoing] = useState(
-    preset.durationType === "open_ended",
+    preset.durationType !== "fixed_cycle",
   );
   const [lastAdded, setLastAdded] = useState<string | null>(null);
   const [validationMessage, setValidationMessage] = useState("");
   const ranges = useMemo(
     () =>
-      calculateTimelineRanges(
+      previewTimelineRanges(
         rows.map((row) => ({
-          duration: Math.max(1, Number(row.days) || 1),
+          duration: Number(row.days),
           unit: "days",
         })),
         finalOngoing,
       ),
     [finalOngoing, rows],
   );
-  const totalDays = finalOngoing ? null : (ranges.at(-1)?.endDay ?? fixedDays);
+  const totalDays = finalOngoing ? null : (ranges?.at(-1)?.endDay ?? null);
 
   useEffect(() => {
     if (lastAdded)
@@ -205,6 +206,7 @@ export function ApprovedTitrationForm({
       <input type="hidden" name="presetId" value={preset.id} />
       <input type="hidden" name="stageCount" value={rows.length} />
       <input type="hidden" name="durationDays" value={totalDays ?? ""} />
+      <input type="hidden" name="durationType" value={finalOngoing ? "open_ended" : preset.durationType === "as_needed" ? "as_needed" : "fixed_cycle"} />
       {onboarding ? <input type="hidden" name="onboarding" value="1" /> : null}
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-primary">
@@ -266,7 +268,7 @@ export function ApprovedTitrationForm({
         <TitrationTimeline>
           {rows.map((row, index) => {
             const prefix = `stage.${index}`;
-            const range = ranges[index];
+            const range = ranges?.[index];
             const weekly =
               row.frequencyType === "days_per_week" ||
               row.frequencyType === "times_per_week";
@@ -278,11 +280,7 @@ export function ApprovedTitrationForm({
               >
                 <TitrationStage
                   index={index}
-                  range={formatTimelineRange(
-                    range.startDay,
-                    range.endDay,
-                    displayUnit,
-                  )}
+                  range={range ? formatTimelineRange(range.startDay, range.endDay, displayUnit) : "Complete dose durations"}
                 >
                   <input type="hidden" name={`${prefix}.include`} value="1" />
                   <input
@@ -293,12 +291,12 @@ export function ApprovedTitrationForm({
                   <input
                     type="hidden"
                     name={`${prefix}.startDay`}
-                    value={range.startDay}
+                    value={range?.startDay ?? ""}
                   />
                   <input
                     type="hidden"
                     name={`${prefix}.endDay`}
-                    value={range.endDay ?? ""}
+                    value={range?.endDay ?? ""}
                   />
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <label className="space-y-2">
@@ -336,34 +334,13 @@ export function ApprovedTitrationForm({
                         <option value="mcg">mcg</option>
                       </select>
                     </label>
-                    {finalOngoing && index === rows.length - 1 ? (
-                      <div className="space-y-2">
-                        <span className="text-sm font-medium">Stage length</span>
-                        <div className="flex h-11 items-center rounded-xl border bg-secondary/50 px-3 text-sm font-semibold">
-                          Ongoing
-                        </div>
-                      </div>
-                    ) : (
-                      <label className="space-y-2">
-                        <span className="text-sm font-medium">Stage length</span>
-                        <div className="relative">
-                          <input
-                            type="number"
-                            min={1}
-                            max={3650}
-                            required
-                            value={row.days}
-                            onChange={(event) =>
-                              update(row.key, { days: event.target.value })
-                            }
-                            className="h-11 w-full rounded-xl border bg-background px-3 pr-16"
-                          />
-                          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
-                            days
-                          </span>
-                        </div>
-                      </label>
-                    )}
+                    <DoseDuration
+                      days={row.days}
+                      ongoing={finalOngoing && index === rows.length - 1}
+                      isFinal={index === rows.length - 1}
+                      onDaysChange={(days) => update(row.key, { days })}
+                      onOngoingChange={setFinalOngoing}
+                    />
                     <label className="space-y-2">
                       <span className="text-sm font-medium">Frequency</span>
                       <FrequencySelect name={`${prefix}.frequencyType`} value={row.frequencyType} onChange={(value) => update(row.key, { frequencyType: value === "weekly" ? (row.frequencyType === "times_per_week" ? "times_per_week" : "days_per_week") : value, weekdays: row.weekdays })} />
@@ -502,7 +479,7 @@ export function ApprovedTitrationForm({
                           moveTimelineStage(current, index, index - 1),
                         )
                       }
-                      disabled={index === 0}
+                      disabled={index === 0 || (finalOngoing && index === rows.length - 1)}
                     >
                       <ArrowUp className="size-4" />
                       Earlier
@@ -516,7 +493,7 @@ export function ApprovedTitrationForm({
                           moveTimelineStage(current, index, index + 1),
                         )
                       }
-                      disabled={index === rows.length - 1}
+                      disabled={index === rows.length - 1 || (finalOngoing && index === rows.length - 2)}
                     >
                       <ArrowDown className="size-4" />
                       Later
@@ -525,11 +502,12 @@ export function ApprovedTitrationForm({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      onClick={() =>
+                      onClick={() => {
+                        if (rows.length > 1 && index === rows.length - 1) setFinalOngoing(false);
                         setRows((current) =>
                           current.length > 1 ? current.filter((item) => item.key !== row.key) : current,
-                        )
-                      }
+                        );
+                      }}
                       disabled={rows.length === 1}
                     >
                       <Trash2 className="size-4" />
@@ -551,20 +529,7 @@ export function ApprovedTitrationForm({
             <Plus className="size-4" />
             Add titration stage
           </Button>
-          {preset.durationType === "open_ended" ? (
-            <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-              <input
-                type="checkbox"
-                checked={finalOngoing}
-                onChange={(event) => setFinalOngoing(event.target.checked)}
-              />
-              Final stage continues indefinitely
-            </label>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {totalDays} days total
-            </p>
-          )}
+          <p className="text-sm text-muted-foreground">{finalOngoing ? "Ongoing" : totalDays === null ? "Enter a valid duration for each fixed dose." : totalDays + " days total"}</p>
         </div>
       </section>
       <div className="border-t pt-5">

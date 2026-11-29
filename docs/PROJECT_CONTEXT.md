@@ -65,6 +65,7 @@ Blends should retain their ingredient identities in the data model. **Do not cre
 ## 4. Protocols and lifecycle
 
 - **Hybrid protocol creation:** members can create custom protocols or start from editable templates.
+- Private draft stages have a fixed duration in exact days or an ongoing final stage. Ongoing drafts have no planned end; editing a draft never changes cycles already started from it.
 - Support multiple concurrently active protocols and multiple injections on the same day.
 - Record protocol start, end and pause dates; scheduled injections and actual administration history must be distinct records.
 - **Template/version matching** is needed for protocol-specific community aggregate charts.

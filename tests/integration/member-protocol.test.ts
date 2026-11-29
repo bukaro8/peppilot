@@ -175,6 +175,47 @@ describe("private member protocols", () => {
     expect(source?.steps).toHaveLength(2);
   });
 
+  it("creates ongoing single and multi-stage drafts and projects future calendar dates", async () => {
+    const cycles = await import("@/lib/protocol-cycle/service");
+    const calendar = await import("@/lib/protocol-calendar/service");
+    for (const multi of [false, true]) {
+      const result = await protocols.createMemberProtocol(owner, {
+        description: null, name: "Ongoing private schedule", durationDays: null,
+        schedules: multi ? [{ ...schedules[0], endDay: 10 }, { ...schedules[0], startDay: 11, endDay: null, doseAmount: "2" }] : [{ ...schedules[0], endDay: null }],
+      });
+      expect(await protocols.getMemberProtocol(owner, result.protocolId)).toMatchObject({ durationDays: null, durationType: "open_ended" });
+      const cycle = await cycles.startProtocolCycle(owner, { protocolId: result.protocolId, startDate: "2026-01-01" });
+      expect(cycle.plannedEndDate).toBeNull();
+      const events = (await calendar.getWeeklySchedule(owner, "2030-01-01")).filter((event) => event.cycleId === cycle.cycleId);
+      expect(events).toHaveLength(7);
+      expect(events.every((event) => Number(event.doseAmount) === (multi ? 2 : 1))).toBe(true);
+      expect((await calendar.getMonthlySchedule(other, "2030-01-01")).filter((event) => event.cycleId === cycle.cycleId)).toEqual([]);
+    }
+  });
+
+  it("converts a 1000-day draft to ongoing without changing an already-started cycle", async () => {
+    const cycles = await import("@/lib/protocol-cycle/service");
+    const calendar = await import("@/lib/protocol-calendar/service");
+    const result = await protocols.createMemberProtocol(owner, { name: "TRT duration test", description: null, durationDays: 1000, schedules: [{ ...schedules[0], endDay: 1000 }] });
+    const old = await cycles.startProtocolCycle(owner, { protocolId: result.protocolId, startDate: "2026-01-01" });
+    const injections = await import("@/lib/injection/service");
+    const event = (await calendar.getDailySchedule(owner, "2026-01-01")).find((event) => event.cycleId === old.cycleId)!;
+    const record = await injections.createInjectionRecord(owner, event.id, { status: "completed", actualDate: "2026-01-01", actualTime: "08:00", actualDoseAmount: event.doseAmount, actualDoseUnit: event.doseUnit });
+    const recordedBefore = await injections.getInjectionRecord(owner, record.recordId);
+    const before = await cycles.getProtocolCycle(owner, old.cycleId);
+    await protocols.updateMemberProtocol(owner, result.protocolId, { name: "TRT duration test", description: null, durationDays: null, schedules: [{ ...schedules[0], endDay: null }] });
+    expect(await protocols.getMemberProtocol(owner, result.protocolId)).toMatchObject({ durationDays: null, durationType: "open_ended", steps: [expect.objectContaining({ endDay: null })] });
+    expect(await cycles.getProtocolCycle(owner, old.cycleId)).toEqual(before);
+    expect(await injections.getInjectionRecord(owner, record.recordId)).toEqual(recordedBefore);
+    expect((await calendar.getDailySchedule(owner, "2030-01-01")).some((event) => event.cycleId === old.cycleId)).toBe(false);
+    const ongoing = await cycles.startProtocolCycle(owner, { protocolId: result.protocolId, startDate: "2026-01-01" });
+    expect(ongoing.plannedEndDate).toBeNull();
+    expect((await calendar.getDailySchedule(owner, "2030-01-01")).some((event) => event.cycleId === ongoing.cycleId)).toBe(true);
+    await protocols.updateMemberProtocol(owner, result.protocolId, { name: "TRT fixed again", description: null, durationDays: 10, schedules: [{ ...schedules[0], endDay: 10 }] });
+    expect(await protocols.getMemberProtocol(owner, result.protocolId)).toMatchObject({ durationDays: 10, durationType: "fixed_cycle" });
+    expect((await cycles.getProtocolCycle(owner, ongoing.cycleId))?.plannedEndDate).toBeNull();
+  });
+
   it("enforces ownership for reads, updates and deletes", async () => {
     await expect(protocols.getMemberProtocol(other, manualProtocolId)).rejects.toMatchObject({
       status: 403,

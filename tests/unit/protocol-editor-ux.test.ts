@@ -17,6 +17,11 @@ const source = JSON.parse(readFileSync("scripts/peptide-protocols-approved.json"
 const entries = source.compounds.map((compound: { slug: string; name: string; kind: string }) => ({ catalogueEntryId: compound.slug, displayName: compound.name, slug: compound.slug, kind: compound.kind ?? "standalone" }));
 
 describe("compact protocol editor", () => {
+  it("derives a saved fixed draft's total from its actual stage end days", () => {
+    const html = renderToStaticMarkup(createElement(ProtocolForm, { catalogue: [{ id: "test", displayName: "Test" }], initial: { name: "Legacy TRT", description: null, durationDays: 1, schedules: [{ catalogueEntryId: "test", frequency: "weekly", daysOfWeek: [1, 4], intervalDays: null, doseAmount: "62", doseUnit: "mg", startDay: 1, endDay: 1000, timeOfDay: null }] } }));
+    expect(html).toContain('name="durationDays" value="1000"');
+    expect(html).toContain('name="schedule.0.endDay" value="1000"');
+  });
   it.each(["daily", "weekly", "days_per_week", "times_per_week", "as_needed", "interval", "interval_days"])("preserves the submitted %s frequency with three standard choices", (value) => {
     const html = renderToStaticMarkup(createElement(FrequencySelect, { name: "frequency", value, onChange: vi.fn() }));
     expect(html).toContain('name="frequency" value="' + value + '"');

@@ -12,8 +12,8 @@ import {
   getPublishedProtocolTemplateVersionById,
 } from "@/lib/protocol-template/service";
 import {
-  validateProtocolTemplateContent,
-  type ProtocolTemplateInput,
+  validateMemberProtocolContent,
+  type MemberProtocolInput,
   type ProtocolTemplateScheduleInput,
 } from "@/lib/protocol-template/validation";
 
@@ -241,7 +241,7 @@ function scheduleFingerprint(schedule: ProtocolTemplateScheduleInput) {
 }
 
 export function schedulesMatchTemplate(
-  input: ProtocolTemplateInput,
+  input: MemberProtocolInput,
   source: { durationDays: number; steps: ProtocolTemplateScheduleInput[] },
 ) {
   if (input.durationDays !== source.durationDays || input.schedules.length !== source.steps.length) {
@@ -301,10 +301,10 @@ async function loadTemplateSourceInput(sql: TransactionSql, versionId: string) {
 
 async function createProtocol(
   actor: AuthenticatedActor,
-  input: ProtocolTemplateInput,
+  input: MemberProtocolInput,
   source: Awaited<ReturnType<typeof getPublishedProtocolTemplateVersionById>> | null,
 ) {
-  const validation = validateProtocolTemplateContent(input);
+  const validation = validateMemberProtocolContent(input);
   if (!validation.success) throw new MemberProtocolError(validation.error, "invalid");
 
   const protocolId = crypto.randomUUID();
@@ -317,11 +317,12 @@ async function createProtocol(
   await sql.begin(async (transaction) => {
     await transaction`
       insert into member_protocol (
-        id, owner_user_id, name, description, duration_days, origin,
+        id, owner_user_id, name, description, duration_days, duration_type, origin,
         source_template_id, source_template_version_id, template_schedule_unchanged
       ) values (
         ${protocolId}, ${actor.userId}, ${validation.value.name},
         ${validation.value.description}, ${validation.value.durationDays},
+        ${validation.value.durationDays === null ? "open_ended" : "fixed_cycle"},
         ${source ? "template" : "custom"}, ${source?.templateId ?? null},
         ${source?.id ?? null}, ${unchanged}
       )
@@ -334,7 +335,7 @@ async function createProtocol(
 
 export async function createMemberProtocol(
   actor: AuthenticatedActor,
-  input: ProtocolTemplateInput,
+  input: MemberProtocolInput,
 ) {
   return createProtocol(actor, input, null);
 }
@@ -342,7 +343,7 @@ export async function createMemberProtocol(
 export async function copyPublishedTemplateToProtocol(
   actor: AuthenticatedActor,
   sourceVersionId: string,
-  input: ProtocolTemplateInput,
+  input: MemberProtocolInput,
 ) {
   const source = await getPublishedProtocolTemplateVersionById(sourceVersionId);
   if (!source) {
@@ -372,9 +373,9 @@ export async function getMemberProtocol(actor: AuthenticatedActor, protocolId: s
 export async function updateMemberProtocol(
   actor: AuthenticatedActor,
   protocolId: string,
-  input: ProtocolTemplateInput,
+  input: MemberProtocolInput,
 ) {
-  const validation = validateProtocolTemplateContent(input);
+  const validation = validateMemberProtocolContent(input);
   if (!validation.success) throw new MemberProtocolError(validation.error, "invalid");
   const sql = getPostgresClient();
 
@@ -404,6 +405,7 @@ export async function updateMemberProtocol(
       update member_protocol
       set name = ${validation.value.name}, description = ${validation.value.description},
           duration_days = ${validation.value.durationDays},
+          duration_type = ${validation.value.durationDays === null ? "open_ended" : "fixed_cycle"},
           template_schedule_unchanged = ${unchanged}, updated_at = now()
       where id = ${protocolId}
     `;

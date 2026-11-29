@@ -21,12 +21,14 @@ export type ProtocolTemplateScheduleInput = {
   timesOfDay?: string[];
 };
 
-export type ProtocolTemplateInput = {
+export type MemberProtocolInput = {
   description: string | null;
-  durationDays: number;
+  durationDays: number | null;
   name: string;
   schedules: ProtocolTemplateScheduleInput[];
 };
+
+export type ProtocolTemplateInput = MemberProtocolInput & { durationDays: number };
 
 export type CreateProtocolTemplateInput = ProtocolTemplateInput & { slug: string };
 
@@ -43,9 +45,9 @@ function integerInRange(value: number, minimum: number, maximum: number) {
   return Number.isInteger(value) && value >= minimum && value <= maximum;
 }
 
-export function validateProtocolTemplateInput(
-  input: CreateProtocolTemplateInput,
-): ProtocolTemplateValidationResult<CreateProtocolTemplateInput> {
+function validateContent<T extends MemberProtocolInput & { slug: string }>(
+  input: T, allowOngoing = false,
+): ProtocolTemplateValidationResult<T> {
   const name = input.name.trim();
   const slug = input.slug.trim().toLowerCase();
   const description = input.description?.trim() || null;
@@ -59,7 +61,9 @@ export function validateProtocolTemplateInput(
   if (description && description.length > 1000) {
     return { success: false, error: "Description must be 1,000 characters or fewer." };
   }
-  if (!integerInRange(input.durationDays, 1, 3650)) {
+  const ongoing = allowOngoing && input.durationDays === null;
+  const maximumDay = input.durationDays ?? 3650;
+  if (!ongoing && (input.durationDays === null || !integerInRange(input.durationDays, 1, 3650))) {
     return { success: false, error: "Duration must be between 1 and 3,650 days." };
   }
   if (input.schedules.length === 0 || input.schedules.length > 100) {
@@ -84,10 +88,14 @@ export function validateProtocolTemplateInput(
     if (!protocolTemplateFrequencies.includes(schedule.frequency)) {
       return { success: false, error: `${label} has an unsupported frequency.` };
     }
-    if (!integerInRange(schedule.startDay, 1, input.durationDays)) {
+    if (!integerInRange(schedule.startDay, 1, maximumDay)) {
       return { success: false, error: `${label} start day must be within the template duration.` };
     }
-    if (schedule.endDay === null || !integerInRange(schedule.endDay, schedule.startDay, input.durationDays)) {
+    const ongoingStage = ongoing && index === input.schedules.length - 1;
+    if (ongoingStage && schedule.endDay !== null) {
+      return { success: false, error: `${label}: the final ongoing dose must have no end day.` };
+    }
+    if (!ongoingStage && (schedule.endDay === null || !integerInRange(schedule.endDay, schedule.startDay, maximumDay))) {
       return { success: false, error: `${label} end day must follow its start day and remain within the duration.` };
     }
     if (schedule.timeOfDay && !timePattern.test(schedule.timeOfDay)) {
@@ -136,8 +144,18 @@ export function validateProtocolTemplateInput(
 
   return {
     success: true,
-    value: { description, durationDays: input.durationDays, name, schedules, slug },
+    value: { ...input, description, name, schedules, slug },
   };
+}
+
+export function validateProtocolTemplateInput(input: CreateProtocolTemplateInput) {
+  return validateContent(input);
+}
+
+export function validateMemberProtocolContent(input: MemberProtocolInput): ProtocolTemplateValidationResult<MemberProtocolInput> {
+  const result = validateContent({ ...input, slug: "private-protocol" }, true);
+  if (!result.success) return result;
+  return { success: true, value: { description: result.value.description, durationDays: result.value.durationDays, name: result.value.name, schedules: result.value.schedules } };
 }
 
 export function validateProtocolTemplateContent(

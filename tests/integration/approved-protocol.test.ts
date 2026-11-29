@@ -130,13 +130,30 @@ describe("approved protocol private copies", () => {
     expect(saved?.steps.map((step) => [step.startDay, step.endDay])).toEqual([[1, 5], [6, 15]]);
   });
 
+  it("allows a private fixed approved copy to become ongoing without modifying its source", async () => {
+    const preset = (await approved.getApprovedProtocolsBySlug("glow")).find((entry) => entry.category === "most_used")!;
+    const before = JSON.stringify(preset.definition);
+    const stages = stagesFor(preset);
+    stages[stages.length - 1].endWeek = null;
+    const result = await copies.createApprovedProtocolCopy(owner, { description: null, name: "Ongoing private GLOW", durationDays: null, presetId: preset.id, stages });
+    const saved = await protocols.getMemberProtocol(owner, result.protocolId);
+    expect(saved).toMatchObject({ durationDays: null, durationType: "open_ended" });
+    expect(saved?.steps.at(-1)?.endDay).toBeNull();
+    expect(JSON.stringify((await approved.getApprovedProtocolPreset(preset.id))?.definition)).toBe(before);
+    const cycle = await cycles.startProtocolCycle(owner, { protocolId: result.protocolId, startDate: "2026-01-01" });
+    expect(cycle.plannedEndDate).toBeNull();
+    await protocols.updateMemberProtocol(owner, result.protocolId, { name: "Edited private GLOW", description: saved!.description, durationDays: 10, schedules: saved!.steps.map((step) => ({ ...step, endDay: 10 })) });
+    expect((await cycles.getProtocolCycle(owner, cycle.cycleId))?.plannedEndDate).toBeNull();
+    expect((await protocols.getMemberProtocol(owner, result.protocolId))?.durationDays).toBe(10);
+  });
+
   it("continues open-ended phases without materialising infinite records", async () => {
     const preset = (await approved.getApprovedProtocolsBySlug("retatrutide"))[0];
     const copy = await copies.createApprovedProtocolCopy(owner, { description: null, durationDays: null, name: "Open private", presetId: preset.id, stages: stagesFor(preset) });
     const cycle = await cycles.startProtocolCycle(owner, { protocolId: copy.protocolId, startDate: "2026-01-01" });
     expect(cycle.plannedEndDate).toBeNull();
-    expect(await calendar.getScheduledEvents(owner, "2026-12-31", "2026-12-31")).toHaveLength(1);
-    expect((await injections.getDashboardInjectionActions(owner, "2026-12-31")).todayActions).toHaveLength(1);
+    expect((await calendar.getScheduledEvents(owner, "2026-12-31", "2026-12-31")).filter((event) => event.cycleId === cycle.cycleId)).toHaveLength(1);
+    expect((await injections.getDashboardInjectionActions(owner, "2026-12-31")).todayActions.filter((action) => action.event.cycleId === cycle.cycleId)).toHaveLength(1);
   });
 
   it("splits combined daily mass into distinct configured administrations", async () => {

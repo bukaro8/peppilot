@@ -36,7 +36,7 @@ export default async function EditProtocolPage({ params }: EditProtocolPageProps
         <div className="mt-6 rounded-[2rem] border bg-background p-6 shadow-sm sm:p-9">
           <p className="text-sm font-semibold uppercase tracking-wider text-primary">Private draft</p>
           <h1 className="mt-2 text-3xl font-bold tracking-[-0.04em]">Edit protocol</h1>
-          <p className="mt-3 max-w-2xl leading-7 text-muted-foreground">Changes remain private and never modify a published template.</p>
+          <p className="mt-3 max-w-2xl leading-7 text-muted-foreground">Changes affect only this private draft. Published templates and cycles already started from it remain unchanged.</p>
           <div className="mt-9">
             <ProtocolForm
               catalogue={catalogue.map(({ id, displayName }) => ({ id, displayName }))}

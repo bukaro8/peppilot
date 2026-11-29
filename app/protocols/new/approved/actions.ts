@@ -77,9 +77,9 @@ export async function createApprovedProtocolAction(formData: FormData) {
       name: String(formData.get("name") ?? ""),
       description: String(formData.get("description") ?? "") || null,
       durationDays:
-        preset.durationType === "fixed_cycle"
+        formData.get("durationType") === "fixed_cycle"
           ? Number(formData.get("durationDays"))
-          : null,
+          : formData.has("durationType") ? null : preset.durationType === "fixed_cycle" ? Number(formData.get("durationDays")) : null,
       stages,
     });
     revalidatePath("/protocols");

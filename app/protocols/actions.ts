@@ -14,14 +14,14 @@ import {
 } from "@/lib/member-protocol/service";
 import type {
   ProtocolTemplateFrequency,
-  ProtocolTemplateInput,
+  MemberProtocolInput,
 } from "@/lib/protocol-template/validation";
 
 function numberValue(value: FormDataEntryValue | null) {
   return Number(String(value ?? ""));
 }
 
-function parseProtocolForm(formData: FormData): ProtocolTemplateInput {
+function parseProtocolForm(formData: FormData): MemberProtocolInput {
   const scheduleCount = numberValue(formData.get("scheduleCount"));
   const schedules = Array.from(
     { length: Number.isInteger(scheduleCount) ? scheduleCount : 0 },
@@ -44,7 +44,7 @@ function parseProtocolForm(formData: FormData): ProtocolTemplateInput {
           .map(Number),
         doseAmount: String(formData.get(`${prefix}.doseAmount`) ?? ""),
         doseUnit: String(formData.get(`${prefix}.doseUnit`) ?? ""),
-        endDay: numberValue(formData.get(`${prefix}.endDay`)),
+        endDay: String(formData.get(`${prefix}.endDay`) ?? "").trim() ? numberValue(formData.get(`${prefix}.endDay`)) : null,
         frequency: String(
           formData.get(`${prefix}.frequency`) ?? "",
         ) as ProtocolTemplateFrequency,
@@ -62,7 +62,7 @@ function parseProtocolForm(formData: FormData): ProtocolTemplateInput {
 
   return {
     description: String(formData.get("description") ?? "") || null,
-    durationDays: numberValue(formData.get("durationDays")),
+    durationDays: formData.get("durationType") === "open_ended" ? null : numberValue(formData.get("durationDays")),
     name: String(formData.get("name") ?? ""),
     schedules,
   };

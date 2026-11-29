@@ -19,12 +19,13 @@ import {
   TitrationStage,
   TitrationTimeline,
 } from "@/components/protocol-titration/timeline";
+import { DoseDuration } from "@/components/protocol-titration/dose-duration";
 import { FrequencySelect } from "@/components/protocol-titration/frequency-select";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
 import { initialMemberProtocolActionState } from "@/lib/member-protocol/action-state";
 import {
-  calculateTimelineRanges,
+  previewTimelineRanges,
   convertMassUnit,
   formatTimelineRange,
   moveTimelineStage,
@@ -96,9 +97,7 @@ function fromInitial(stage: InitialSchedule, index: number): Row {
     doseAmount: stage.doseAmount,
     doseBasis: stage.doseBasis ?? "single_compound_mass",
     doseUnit: stage.doseUnit,
-    duration: String(
-      Math.max(1, (stage.endDay ?? stage.startDay) - stage.startDay + 1),
-    ),
+    duration: stage.endDay === null ? "" : String(stage.endDay - stage.startDay + 1),
     frequency: stage.frequency,
     ingredientDoses: JSON.stringify(stage.ingredientDoses ?? []),
     ingredientsEdited: false,
@@ -179,21 +178,23 @@ export function ProtocolForm({
       ? initial.schedules.map(fromInitial)
       : [blank(preferredCatalogueId)],
   );
+  const [finalOngoing, setFinalOngoing] = useState(initial?.durationDays === null && initial.schedules.at(-1)?.endDay === null);
   const [timelineEdited, setTimelineEdited] = useState(!initial?.schedules.length);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
   const ranges = useMemo(
     () =>
-      calculateTimelineRanges(
+      previewTimelineRanges(
         rows.map((row) => ({
-          duration: Math.max(1, Number(row.duration) || 1),
+          duration: Number(row.duration),
           unit: "days",
         })),
+        finalOngoing,
       ),
-    [rows],
+    [rows, finalOngoing],
   );
-  const durationDays = timelineEdited
-    ? (ranges.at(-1)?.endDay ?? 1)
-    : (initial?.durationDays ?? ranges.at(-1)?.endDay ?? 1);
+  const durationDays = finalOngoing ? null : timelineEdited
+    ? ranges?.at(-1)?.endDay ?? null
+    : Math.max(...rows.map((row) => row.originalEndDay ?? 0)) || null;
 
   useEffect(() => {
     if (lastAdded)
@@ -270,6 +271,7 @@ export function ProtocolForm({
     setTimelineEdited(true);
   }
   function remove(key: string) {
+    if (rows.length > 1 && rows.at(-1)?.key === key) setFinalOngoing(false);
     setRows((value) => value.length > 1 ? value.filter((row) => row.key !== key) : value);
     setTimelineEdited(true);
   }
@@ -293,7 +295,8 @@ export function ProtocolForm({
   return (
     <form action={formAction} className="space-y-7" aria-busy={pending}>
       <input type="hidden" name="scheduleCount" value={rows.length} />
-      <input type="hidden" name="durationDays" value={durationDays} />
+      <input type="hidden" name="durationDays" value={durationDays ?? ""} />
+      <input type="hidden" name="durationType" value={finalOngoing ? "open_ended" : "fixed_cycle"} />
       {source ? (
         <div className="rounded-2xl border border-primary/20 bg-secondary/55 p-4 text-sm">
           <p className="font-semibold">
@@ -348,7 +351,7 @@ export function ProtocolForm({
           {rows.map((row, index) => {
             const prefix = `schedule.${index}`;
             const range = timelineEdited
-              ? ranges[index]
+              ? ranges?.[index]
               : { startDay: row.originalStartDay, endDay: row.originalEndDay };
             return (
               <div
@@ -358,21 +361,17 @@ export function ProtocolForm({
               >
                 <TitrationStage
                   index={index}
-                  range={formatTimelineRange(
-                    range.startDay,
-                    range.endDay,
-                    "days",
-                  )}
+                  range={range ? formatTimelineRange(range.startDay, range.endDay, "days") : "Complete dose durations"}
                 >
                   <input
                     type="hidden"
                     name={`${prefix}.startDay`}
-                    value={range.startDay}
+                    value={range?.startDay ?? ""}
                   />
                   <input
                     type="hidden"
                     name={`${prefix}.endDay`}
-                    value={range.endDay ?? durationDays}
+                    value={range?.endDay ?? ""}
                   />
                   <input
                     type="hidden"
@@ -465,28 +464,13 @@ export function ProtocolForm({
                         <option value="mcg">mcg</option>
                       </select>
                     </label>
-                    <label className="space-y-2">
-                      <span className="text-sm font-medium">Stage length</span>
-                      <div className="relative">
-                        <input
-                          type="number"
-                          min={1}
-                          max={3650}
-                          value={row.duration}
-                          onChange={(event) =>
-                            update(
-                              row.key,
-                              { duration: event.target.value },
-                              true,
-                            )
-                          }
-                          className="h-11 w-full rounded-xl border bg-background px-3 pr-14"
-                        />
-                        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
-                          days
-                        </span>
-                      </div>
-                    </label>
+                    <DoseDuration
+                      days={row.duration}
+                      ongoing={finalOngoing && index === rows.length - 1}
+                      isFinal={index === rows.length - 1}
+                      onDaysChange={(duration) => update(row.key, { duration }, true)}
+                      onOngoingChange={(ongoing) => { setFinalOngoing(ongoing); setTimelineEdited(true); }}
+                    />
                     <label className="space-y-2 sm:col-span-2">
                       <span className="text-sm font-medium">
                         Administration frequency
@@ -627,7 +611,7 @@ export function ProtocolForm({
                       size="sm"
                       variant="outline"
                       onClick={() => move(index, -1)}
-                      disabled={index === 0}
+                      disabled={index === 0 || (finalOngoing && index === rows.length - 1)}
                     >
                       <ArrowUp className="size-4" />
                       Earlier
@@ -637,7 +621,7 @@ export function ProtocolForm({
                       size="sm"
                       variant="outline"
                       onClick={() => move(index, 1)}
-                      disabled={index === rows.length - 1}
+                      disabled={index === rows.length - 1 || (finalOngoing && index === rows.length - 2)}
                     >
                       <ArrowDown className="size-4" />
                       Later
@@ -680,7 +664,7 @@ export function ProtocolForm({
           {initial?.protocolId ? "Save changes" : "Save private protocol"}
         </Button>
         <p className="text-sm text-muted-foreground">
-          {durationDays} day{durationDays === 1 ? "" : "s"} total
+          {finalOngoing ? "Ongoing" : durationDays === null ? "Enter a valid duration for each fixed dose." : `${durationDays} day${durationDays === 1 ? "" : "s"} total`}
         </p>
       </div>
     </form>
