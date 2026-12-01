@@ -845,6 +845,7 @@ export const user = pgTable(
     username: text("username"),
     displayName: text("display_name"),
     bio: text("bio"),
+    timezone: text("timezone"),
     communityAnalyticsEnabled: boolean("community_analytics_enabled").default(true).notNull(),
     communityAnalyticsUpdatedAt: timestamp("community_analytics_updated_at", {
       withTimezone: true,

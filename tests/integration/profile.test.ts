@@ -35,6 +35,20 @@ afterAll(async () => {
 });
 
 describe("profile registration and privacy", () => {
+  it("initialises an unset timezone once and preserves owner-selected updates", async () => {
+    const save = profileService.saveOwnTimezone;
+    const read = async (id: string) => (await profileService.getPrivateProfile(id))?.timezone;
+    expect(await read(firstUserId)).toBeNull();
+    expect(await save(firstUserId, "Europe/London", "detect")).toBe(true);
+    expect(await read(firstUserId)).toBe("Europe/London");
+    expect(await save(firstUserId, "Asia/Tokyo", "manual")).toBe(true);
+    expect(await save(firstUserId, "America/New_York", "detect")).toBe(false);
+    expect(await save(firstUserId, "Invalid/Zone", "manual")).toBe(false);
+    await expect(save(undefined, "UTC", "manual")).rejects.toThrow();
+    expect(await read(firstUserId)).toBe("Asia/Tokyo");
+    expect(await read(secondUserId)).toBeNull();
+  });
+
   it("defaults new and existing accounts to analytics participation", async () => {
     const preferences = await sql<
       { id: string; communityAnalyticsEnabled: boolean }[]

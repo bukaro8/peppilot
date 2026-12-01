@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Compass, ExternalLink, LockKeyhole, MapPin, ShieldCheck, UserRound } from "lucide-react";
 
+import { TimezoneForm } from "@/components/profile/timezone-form";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { AnalyticsPreferenceForm } from "@/components/profile/analytics-preference-form";
 import { InjectionSitePreferencesForm } from "@/components/injection/site-preferences-form";
@@ -47,6 +48,7 @@ export default async function AccountPage() {
         </section>
 
         <section id="settings" className="mt-6 scroll-mt-6 rounded-[2rem] border bg-background p-6 shadow-sm sm:p-9">
+          <TimezoneForm timezone={profile.timezone} options={Array.from(new Set(["UTC", ...Intl.supportedValuesOf("timeZone"), ...(profile.timezone ? [profile.timezone] : [])])).sort()} />
           <div className="grid size-12 place-items-center rounded-2xl bg-secondary text-primary">
             <ShieldCheck className="size-6" aria-hidden="true" />
           </div>

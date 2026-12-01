@@ -3,6 +3,7 @@ import "server-only";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { PostgresError } from "postgres";
 
+import { validTimezone } from "@/lib/profile/timezone";
 import { getDatabase } from "@/lib/db";
 import { communityAggregateInvalidation, user } from "@/lib/db/schema";
 import {
@@ -187,6 +188,7 @@ export async function getPrivateProfile(userId: string) {
   return getDatabase().query.user.findFirst({
     columns: {
       id: true,
+      timezone: true,
       email: true,
       username: true,
       displayName: true,
@@ -209,4 +211,14 @@ export async function getPublicProfileByUsername(usernameInput: string) {
     },
     where: sql`lower(${user.username}) = ${username}`,
   });
+}
+
+export async function saveOwnTimezone(actorUserId: string | undefined, zone: unknown, mode: "detect" | "manual") {
+  const id = requireActor(actorUserId);
+  if (!validTimezone(zone)) return false;
+  const rows = await getDatabase().update(user)
+    .set({ timezone: zone, updatedAt: new Date() })
+    .where(and(eq(user.id, id), mode === "detect" ? isNull(user.timezone) : undefined))
+    .returning({ id: user.id });
+  return rows.length > 0;
 }

@@ -10,6 +10,7 @@ import {
   completeUsernameRegistration,
   updateOwnCommunityAnalyticsPreference,
   updateOwnProfile,
+  saveOwnTimezone,
 } from "@/lib/profile/service";
 import type { ProfileActionState } from "@/lib/profile/action-state";
 
@@ -87,4 +88,18 @@ export async function updateInjectionSitePreferencesAction(
   revalidatePath("/account");
   revalidatePath("/injections/new");
   return { status: "success", message: "Injection site preferences saved." };
+}
+
+export async function detectTimezoneAction(zone: string) {
+  const actor = await requireActor();
+  if (await saveOwnTimezone(actor.userId, zone, "detect")) revalidatePath("/account");
+}
+
+export async function updateTimezoneAction(_previous: string, data: FormData) {
+  const actor = await requireActor();
+  if (!await saveOwnTimezone(actor.userId, data.get("timezone"), "manual")) {
+    return "Choose a valid timezone.";
+  }
+  revalidatePath("/account");
+  return "Timezone saved.";
 }
