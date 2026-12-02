@@ -14,14 +14,14 @@ const weekdayMap: Record<string, number> = { sunday: 0, monday: 1, tuesday: 2, w
 
 type ApprovedIngredientDoseInput = {
   doseAmount: string;
-  doseUnit: "mg" | "mcg";
+  doseUnit: "mg" | "mcg" | "IU";
   name: string;
 };
 
 export type ApprovedStageCopyInput = {
   administrationsPerDay: number | null;
   doseAmount: string;
-  doseUnit: "mg" | "mcg";
+  doseUnit: "mg" | "mcg" | "IU";
   endWeek: number | null;
   frequencyType: ApprovedScheduleStage["frequency"]["type"];
   include: boolean;
@@ -74,7 +74,7 @@ function validateInput(input: ApprovedProtocolCopyInput, definition: ApprovedPro
     if (!source) throw new ApprovedProtocolError(`Stage ${index + 1} could not be matched to the approved source.`);
     const parentDose = parseApprovedDecimal(stage.doseAmount);
     if (parentDose === null || parentDose <= 0) throw new ApprovedProtocolError(`Stage ${index + 1} needs a positive dose with up to four decimal places.`);
-    if (stage.doseUnit !== "mg" && stage.doseUnit !== "mcg") throw new ApprovedProtocolError(`Stage ${index + 1} has an invalid dose unit.`);
+    if (stage.doseUnit !== "mg" && stage.doseUnit !== "mcg" && stage.doseUnit !== "IU") throw new ApprovedProtocolError(`Stage ${index + 1} has an invalid dose unit.`);
     if (!["daily", "days_per_week", "times_per_week", "interval", "as_needed"].includes(stage.frequencyType)) throw new ApprovedProtocolError(`Stage ${index + 1} has an invalid frequency.`);
     const startDay = (stage.startWeek - 1) * 7 + 1;
     const endDay = stage.endWeek === null ? null : stage.endWeek * 7;

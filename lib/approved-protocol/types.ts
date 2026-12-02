@@ -26,7 +26,7 @@ export type ApprovedScheduleStage = {
   start_week: number;
   end_week: number | null;
   dose_amount: number;
-  dose_unit: "mg" | "mcg";
+  dose_unit: "mg" | "mcg" | "IU";
   dose_basis: ApprovedDoseBasis;
   ingredient_doses: ApprovedIngredientDose[];
   route: string;

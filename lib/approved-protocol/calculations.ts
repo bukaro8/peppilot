@@ -35,6 +35,7 @@ export function calculateAdministration(
   concentrationMgPerMl: string,
   syringeUnitsPerMl?: string,
 ) {
+  if (doseUnit !== "mg" && doseUnit !== "mcg") throw new Error("A mass concentration requires a dose in mg or mcg.");
   const doseMg = doseUnit === "mcg" ? divideDecimal(doseAmount, "1000") : doseAmount;
   const volumeMl = divideDecimal(doseMg, concentrationMgPerMl);
   return {

@@ -67,15 +67,15 @@ export function moveTimelineStage<T>(items: T[], from: number, to: number) {
 
 export function convertMassUnit(
   value: string,
-  from: "mg" | "mcg",
-  to: "mg" | "mcg",
+  from: string,
+  to: string,
 ) {
-  if (from === to) return value;
+  if (from === to || !["mg", "mcg"].includes(from) || !["mg", "mcg"].includes(to)) return value;
   const mass = massInScaledMicrograms(value, from);
   return mass === null ? value : scaledMassToUnit(mass, to);
 }
 
-function scaledMassToUnit(value: bigint, unit: "mg" | "mcg") {
+function scaledMassToUnit(value: bigint, unit: string) {
   const scaled = unit === "mg" ? (value + BigInt(500)) / BigInt(1_000) : value;
   const factor = BigInt(10_000);
   return `${scaled / factor}.${String(scaled % factor).padStart(4, "0")}`.replace(
@@ -84,12 +84,12 @@ function scaledMassToUnit(value: bigint, unit: "mg" | "mcg") {
   );
 }
 
-export function scaleBlendIngredients(
+export function scaleBlendIngredients<T extends string>(
   combinedDose: string,
-  combinedUnit: "mg" | "mcg",
+  combinedUnit: string,
   ingredients: Array<{
     doseAmount: string;
-    doseUnit: "mg" | "mcg";
+    doseUnit: T;
     name: string;
   }>,
 ) {

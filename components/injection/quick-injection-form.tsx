@@ -101,7 +101,7 @@ export function QuickInjectionForm({
     ;
 
   return (
-    <form action={formAction} className="space-y-6" aria-busy={pending}>
+    <form action={formAction} className="space-y-6" aria-busy={pending}><datalist id="dose-unit-options"><option value="mg" /><option value="mcg" /><option value="IU" /></datalist>
       <input type="hidden" name="occurrenceId" value={occurrenceId} />
       <input
         type="hidden"
@@ -318,7 +318,7 @@ export function QuickInjectionForm({
           </label>
           <label className="space-y-2">
             <span className="text-sm font-semibold">Dose unit</span>
-            <input
+            <input list="dose-unit-options"
               name="actualDoseUnit"
               required
               maxLength={20}

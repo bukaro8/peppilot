@@ -31,13 +31,13 @@ import {
   scaleBlendIngredients,
 } from "@/lib/protocol-titration/timeline";
 
-type Ingredient = { doseAmount: string; doseUnit: "mg" | "mcg"; name: string };
+type Ingredient = { doseAmount: string; doseUnit: "mg" | "mcg" | "IU"; name: string };
 type Row = {
   administrationsPerDay: string;
   days: string;
   doseAmount: string;
   doseBasis: ApprovedScheduleStage["dose_basis"];
-  doseUnit: "mg" | "mcg";
+  doseUnit: "mg" | "mcg" | "IU";
   frequencyType: ApprovedScheduleStage["frequency"]["type"];
   ingredientDoses: Ingredient[];
   ingredientsEdited: boolean;
@@ -326,12 +326,12 @@ export function ApprovedTitrationForm({
                           updateDose(
                             row,
                             row.doseAmount,
-                            event.target.value as "mg" | "mcg",
+                            event.target.value as "mg" | "mcg" | "IU",
                           )
                         }
                       >
                         <option value="mg">mg</option>
-                        <option value="mcg">mcg</option>
+                        <option value="mcg">mcg</option><option value="IU">IU</option>
                       </select>
                     </label>
                     <DoseDuration

@@ -71,7 +71,7 @@ type Row = {
 };
 type StoredIngredient = {
   dose_amount: number | string;
-  dose_unit: "mg" | "mcg";
+  dose_unit: "mg" | "mcg" | "IU";
   name: string;
 };
 type Props = {
@@ -144,7 +144,7 @@ function storedIngredients(value: string): StoredIngredient[] {
             "name" in item &&
             "dose_amount" in item &&
             "dose_unit" in item &&
-            (item.dose_unit === "mg" || item.dose_unit === "mcg"),
+            (item.dose_unit === "mg" || item.dose_unit === "mcg" || item.dose_unit === "IU"),
         ),
     );
   } catch {
@@ -461,7 +461,7 @@ export function ProtocolForm({
                         className="h-11 w-full rounded-xl border bg-background px-3"
                       >
                         <option value="mg">mg</option>
-                        <option value="mcg">mcg</option>
+                        <option value="mcg">mcg</option><option value="IU">IU</option>
                       </select>
                     </label>
                     <DoseDuration
@@ -586,7 +586,7 @@ export function ProtocolForm({
                             key={ingredientIndex}
                           >
                             <input aria-label={`Stage ${index + 1} ingredient ${ingredientIndex + 1} name`} value={ingredient.name} onChange={(event) => update(row.key, { ingredientDoses: JSON.stringify(storedIngredients(row.ingredientDoses).map((item, i) => i === ingredientIndex ? { ...item, name: event.target.value } : item)), ingredientsEdited: true })} className="h-11 w-full rounded-xl border bg-background px-3" placeholder="Ingredient name" />
-                            <select aria-label={`Stage ${index + 1} ingredient ${ingredientIndex + 1} unit`} value={ingredient.dose_unit} onChange={(event) => update(row.key, { ingredientDoses: JSON.stringify(storedIngredients(row.ingredientDoses).map((item, i) => i === ingredientIndex ? { ...item, dose_unit: event.target.value } : item)), ingredientsEdited: true })} className="h-11 w-full rounded-xl border bg-background px-3"><option value="mg">mg</option><option value="mcg">mcg</option></select>
+                            <select aria-label={`Stage ${index + 1} ingredient ${ingredientIndex + 1} unit`} value={ingredient.dose_unit} onChange={(event) => update(row.key, { ingredientDoses: JSON.stringify(storedIngredients(row.ingredientDoses).map((item, i) => i === ingredientIndex ? { ...item, dose_unit: event.target.value } : item)), ingredientsEdited: true })} className="h-11 w-full rounded-xl border bg-background px-3"><option value="mg">mg</option><option value="mcg">mcg</option><option value="IU">IU</option></select>
                             <Button type="button" variant="ghost" size="sm" onClick={() => update(row.key, { ingredientDoses: JSON.stringify(storedIngredients(row.ingredientDoses).filter((_, i) => i !== ingredientIndex)), ingredientsEdited: true })}>Remove ingredient</Button>
                             <input
                               inputMode="decimal"

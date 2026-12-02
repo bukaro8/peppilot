@@ -12,7 +12,8 @@ export function parseApprovedDecimal(value: string) {
   return BigInt(whole) * decimalScale + BigInt(fraction.padEnd(4, "0"));
 }
 
-export function massInScaledMicrograms(value: string, unit: "mg" | "mcg") {
+export function massInScaledMicrograms(value: string, unit: string) {
+  if (unit !== "mg" && unit !== "mcg") return null;
   const parsed = parseApprovedDecimal(value);
   if (parsed === null) return null;
   return unit === "mg" ? parsed * BigInt(1_000) : parsed;

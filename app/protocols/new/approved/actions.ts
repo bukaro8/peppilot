@@ -42,7 +42,7 @@ export async function createApprovedProtocolAction(formData: FormData) {
         sourceIndex,
         doseAmount: String(formData.get(`stage.${index}.doseAmount`) ?? ""),
         doseUnit: String(formData.get(`stage.${index}.doseUnit`) ?? "mg") as
-          "mg" | "mcg",
+          "mg" | "mcg" | "IU",
         startWeek: (startDay - 1) / 7 + 1,
         endWeek: endDay === null ? null : endDay / 7,
         frequencyType: String(

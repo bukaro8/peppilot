@@ -84,6 +84,23 @@ afterAll(async () => {
 });
 
 describe("private member protocols", () => {
+  it("creates, edits, starts and logs a private decimal IU hCG cycle", async () => {
+    const { createPrivateCompound } = await import("@/lib/catalogue/private-compound");
+    const compound = await createPrivateCompound(owner, { name: "hCG IU test", kind: "peptide", ingredients: "" });
+    const input = { name: "Private hCG IU", description: null, durationDays: null, schedules: [{ ...schedules[0], catalogueEntryId: compound.id, doseAmount: "250.125", doseUnit: "IU", endDay: null }] };
+    const draft = await protocols.createMemberProtocol(owner, input);
+    await protocols.updateMemberProtocol(owner, draft.protocolId, { ...input, schedules: [{ ...input.schedules[0], doseAmount: "300.125" }] });
+    const { startProtocolCycle } = await import("@/lib/protocol-cycle/service");
+    const cycle = await startProtocolCycle(owner, { protocolId: draft.protocolId, startDate: "2026-11-24" });
+    const { getScheduledEvents } = await import("@/lib/protocol-calendar/service");
+    const events = await getScheduledEvents(owner, "2026-11-24", "2026-11-25");
+    const event = events.find(item => item.cycleId === cycle.cycleId)!;
+    expect(event).toMatchObject({ doseAmount: "300.1250", doseUnit: "IU" });
+    const injections = await import("@/lib/injection/service");
+    const record = await injections.createInjectionRecord(owner, event.id, { status: "completed", actualDate: "2026-11-24", actualTime: "08:00", actualDoseAmount: "300.125", actualDoseUnit: "IU", injectionSiteId: "abdomen_left_upper" });
+    expect(await injections.getInjectionRecord(owner, record.recordId)).toMatchObject({ actualDoseAmount: "300.1250", actualDoseUnit: "IU", scheduledDoseUnit: "IU" });
+  });
+
   it("keeps custom blends private and starts an independent cycle", async () => {
     const { createPrivateCompound } = await import("@/lib/catalogue/private-compound");
     const catalogue = await import("@/lib/catalogue/service");
