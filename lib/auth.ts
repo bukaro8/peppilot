@@ -55,6 +55,10 @@ export function createAuth(options: CreateAuthOptions = {}) {
       enabled: options.rateLimitEnabled ?? true,
       window: 60,
       max: 30,
+      customRules: {
+        "/sign-in/magic-link": { window: 60, max: options.magicLinkRateLimitMax ?? 3 },
+        "/magic-link/verify": { window: 60, max: 20 },
+      },
     },
     advanced: {
       cookiePrefix: "peppilot",

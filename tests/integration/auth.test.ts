@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { handleMagicLink } from "@/lib/auth/magic-link-handler";
+
 const baseURL = "http://localhost:3000";
 const emailPrefix = `a01-test-${Date.now()}`;
 
@@ -69,6 +71,58 @@ afterAll(async () => {
 });
 
 describe("passwordless authentication", () => {
+  it("keeps scanner GETs harmless and permits only one concurrent POST verification", async () => {
+    const email = `${emailPrefix}-confirmation@example.test`;
+    const { auth, magicLink } = await requestMagicLink(email);
+    for (let index = 0; index < 5; index++) {
+      const preview = await handleMagicLink(new Request(magicLink), auth.handler, baseURL);
+      expect(preview.status).toBe(200);
+      expect(preview.headers.get("referrer-policy")).toBe("strict-origin");
+      expect(preview.headers.get("cache-control")).toBe("no-store");
+      expect(cookieHeader(preview)).not.toContain("session_token=");
+      expect(await preview.text()).toContain('method="post"');
+    }
+    const submit = () => {
+      const url = new URL(magicLink);
+      const body = new URLSearchParams(url.searchParams);
+      return handleMagicLink(new Request(magicLink, { method: "POST", headers: { origin: baseURL }, body }), auth.handler, baseURL);
+    };
+    const results = await Promise.all([submit(), submit()]);
+    const successes = results.filter(result => cookieHeader(result).includes("session_token="));
+    expect(successes).toHaveLength(1);
+    expect(successes[0].status).toBe(303);
+    expect(successes[0].headers.get("location")).toBe(`${baseURL}/account`);
+    const session = await auth.api.getSession({ headers: new Headers({ cookie: cookieHeader(successes[0]) }) });
+    expect(session?.user.email).toBe(email);
+    const reused = await submit();
+    expect(reused.headers.get("location")).toContain("INVALID_TOKEN");
+    expect(cookieHeader(reused)).not.toContain("session_token=");
+  });
+
+  it("rejects cross-origin confirmation and renders friendly verification limits", async () => {
+    const url = `${baseURL}/api/auth/magic-link/verify?token=example`;
+    let calls = 0;
+    const handler = async () => { calls++; return Response.json({}, { status: 429 }); };
+    expect((await handleMagicLink(new Request(url, { method: "POST", headers: { origin: "https://attacker.example" } }), handler, baseURL)).status).toBe(403);
+    expect(calls).toBe(0);
+    const response = await handleMagicLink(new Request(url, { method: "POST", headers: { origin: baseURL }, body: new URLSearchParams({ token: "example" }) }), handler, baseURL);
+    expect(response.status).toBe(429);
+    expect(await response.text()).toContain("Request new sign-in link");
+  });
+
+  it("separates request throttling from verification throttling", async () => {
+    const auth = createAuth({ rateLimitEnabled: true, sendMagicLink: async () => {} });
+    const headers = { "x-forwarded-for": "192.0.2.106" };
+    for (let i = 0; i < 4; i++) {
+      const response = await auth.handler(request("/sign-in/magic-link", { method: "POST", headers, body: JSON.stringify({ email: `${emailPrefix}-limits@example.test` }) }));
+      expect(response.status).toBe(i < 3 ? 200 : 429);
+    }
+    for (let i = 0; i < 4; i++) {
+      const response = await auth.handler(new Request(`${baseURL}/api/auth/magic-link/verify?token=invalid&callbackURL=/account`, { headers }));
+      expect(response.status).toBe(302);
+    }
+  });
+
   it("creates a database session, reads it, and revokes it on sign out", async () => {
     const email = `${emailPrefix}-session@example.test`;
     const result = await requestMagicLink(email);

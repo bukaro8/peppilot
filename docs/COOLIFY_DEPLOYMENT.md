@@ -82,3 +82,17 @@ docker compose --env-file .env.production.local -p peppilot-prod-validation \
 ```
 
 The final command removes only the isolated validation project and its temporary volume. It does not affect the normal local-development or Coolify volumes.
+
+
+### Magic-link confirmation
+
+Email links open a confirmation page. GET and HEAD requests leave the token unused.
+The user presses **Sign in to PepPilot** to submit a same-origin POST. Better Auth
+then consumes the hashed token once and sets the session cookie. Links expire after
+10 minutes. Link requests allow three attempts per minute, while verification allows
+20 per minute. Keep `BETTER_AUTH_URL` set to `https://protocols.weightpilot.uk` so
+form origins, redirects and secure cookies agree.
+
+After deployment, request a fresh link and test confirmation in Gmail on Android,
+Chrome and Samsung Internet. Refreshing the confirmation page must leave the link
+usable. Reusing a confirmed link must offer a new sign-in link.
