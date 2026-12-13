@@ -13,7 +13,7 @@ import {
 
 import { HistoryBodyMap } from "@/components/injection/history-body-map";
 import { Button } from "@/components/ui/button";
-import { FormMessage } from "@/components/ui/form-message";
+import { VialySuccess } from "@/components/mascot/vialy-success";
 import type { BodyMapRotation } from "@/components/injection/body-map";
 import type {
   DashboardInjectionAction,
@@ -186,10 +186,10 @@ export function InjectionDashboard({
       >
         {recorded ? (
           <div className="mb-5">
-            <FormMessage tone="success">
+            <VialySuccess label={recorded}>
               {recorded} injection recorded successfully. Site availability has
               been refreshed.
-            </FormMessage>
+            </VialySuccess>
           </div>
         ) : null}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

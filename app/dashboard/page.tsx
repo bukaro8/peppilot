@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Activity, AlertTriangle, CalendarDays, CheckCircle2, ClipboardCheck, Clock3, CircleDashed, SkipForward, Sparkles, Syringe, XCircle } from "lucide-react";
 
+import { VialyGreeting } from "@/components/mascot/vialy-greeting";
+import { getPrivateProfile } from "@/lib/profile/service";
+import { vialyGreetingPeriod } from "@/lib/mascot/vialy";
 import { CalendarHeader } from "@/components/protocol-calendar/calendar-header";
 import { LocalDateRedirect } from "@/components/protocol-calendar/local-date-redirect";
 import { Button } from "@/components/ui/button";
@@ -49,7 +52,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const fallback = new Date().toISOString().slice(0, 10);
   let date = query.date ?? fallback;
   try { parseCalendarDate(date); } catch { date = fallback; }
-  const [actions, cycles] = await Promise.all([getDashboardInjectionActions(actor, date), getProtocolCycles(actor)]);
+  const [actions, cycles, profile] = await Promise.all([getDashboardInjectionActions(actor, date), getProtocolCycles(actor), getPrivateProfile(actor.userId)]);
   const activeCycles = cycles.filter((cycle) => cycle.status === "active" || cycle.status === "paused");
   const localDatePath = query.welcome
     ? "/dashboard?welcome=1"
@@ -64,7 +67,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <section className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 sm:px-8 lg:px-10">
         {query.welcome ? <div className="mb-6"><FormMessage tone="success">You&apos;re set up. Your schedules and next actions will appear here automatically.</FormMessage></div> : null}
         {query.onboarding === "skipped" ? <div className="mb-6"><FormMessage tone="success">Your progress is saved. Resume guided setup whenever you are ready.</FormMessage></div> : null}
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-sm font-semibold uppercase tracking-wider text-primary">Member dashboard</p><h1 className="mt-2 text-4xl font-bold tracking-[-0.045em] sm:text-5xl">Daily actions</h1><p className="mt-3 text-muted-foreground">{formatCalendarDate(date, { dateStyle: "full" })}</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" asChild><Link href={`/journal/check-ins/${date}`}><ClipboardCheck className="size-4" aria-hidden="true" />Daily check-in</Link></Button><Button asChild><Link href={`/calendar/week?date=${date}`}><CalendarDays className="size-4" aria-hidden="true" />Open calendar</Link></Button></div></div>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between"><VialyGreeting timezone={profile?.timezone ?? null} initialPeriod={vialyGreetingPeriod(new Date(), profile?.timezone)} dateLabel={formatCalendarDate(date, { dateStyle: "full" })} /><div className="flex flex-wrap gap-2"><Button variant="outline" asChild><Link href={`/journal/check-ins/${date}`}><ClipboardCheck className="size-4" aria-hidden="true" />Daily check-in</Link></Button><Button asChild><Link href={`/calendar/week?date=${date}`}><CalendarDays className="size-4" aria-hidden="true" />Open calendar</Link></Button></div></div>
 
         <section className="mt-10" aria-labelledby="active-cycles-heading">
           <div className="flex items-end justify-between gap-4"><div><p className="text-sm font-semibold uppercase tracking-wider text-primary">Your plan</p><h2 id="active-cycles-heading" className="mt-1 text-2xl font-bold">Active cycles</h2></div>{activeCycles.length ? <span className="rounded-full bg-secondary px-3 py-1 text-sm font-semibold">{activeCycles.length}</span> : null}</div>

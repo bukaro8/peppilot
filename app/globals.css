@@ -177,3 +177,11 @@ input:not([type="checkbox"]):not([type="radio"]):focus-visible, select:focus-vis
   background: var(--secondary);
   color: var(--secondary-foreground);
 }
+
+@keyframes vialy-greet {
+  from { transform: translateY(3px); }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vialy-greet { animation: vialy-greet 600ms ease-out both; }
+}

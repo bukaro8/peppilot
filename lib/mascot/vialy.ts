@@ -1,0 +1,30 @@
+import { validTimezone } from "@/lib/profile/timezone";
+
+type LabelBox = { left: number; top: number; width: number; rotate: number };
+type Pose = { file: string; width: number; height: number; description: string; labelBox: LabelBox | null };
+export const vialyPoses = {
+  welcome: { file: "Cheerful Vialy Mascot Waving-1.png", width: 1193, height: 1318, description: "Vialy, a friendly purple-capped vial, waving hello", labelBox: { left: 49, top: 60.7, width: 31, rotate: -3 } },
+  wave: { file: "Cheerful Purple Medicine Vial Mascot-1.png", width: 1254, height: 1254, description: "Vialy smiling and waving", labelBox: { left: 50, top: 60, width: 30, rotate: -4 } },
+  confident: { file: "Cheerful Purple-Capped Medicine Vial Mascot-2.png", width: 1178, height: 1335, description: "Vialy smiling with both thumbs raised", labelBox: { left: 50, top: 62, width: 32, rotate: 0 } },
+  thumbsUp: { file: "Cheerful Vialy Giving Two Thumbs Up-3.png", width: 1199, height: 1312, description: "Vialy giving two cheerful thumbs up", labelBox: { left: 51, top: 62, width: 32, rotate: -3 } },
+  celebrate: { file: "Cheerful Jumping Medicine Vial Mascot-4.png", width: 1208, height: 1302, description: "Vialy jumping with joy", labelBox: { left: 49, top: 57, width: 30, rotate: -6 } },
+  peek: { file: "Cheeky Vialy Peeking Out-4.png", width: 1199, height: 1312, description: "Vialy playfully peeking around a corner", labelBox: null },
+  heart: { file: "Heartwarming Medicine Vial Mascot-6.png", width: 1136, height: 1385, description: "Vialy making a heart with both hands", labelBox: null },
+  playful: { file: "Playful Winking Medicine Vial Mascot-5.png", width: 1199, height: 1312, description: "Vialy leaning playfully with a wink", labelBox: null },
+  wink: { file: "Winking Glass Medicine Vial Mascot-3.png", width: 1254, height: 1254, description: "Vialy sitting with a friendly wink", labelBox: null },
+  relaxed: { file: "Zen Vial Character in Meditation-2.png", width: 1247, height: 1261, description: "Vialy sitting peacefully with eyes closed", labelBox: null },
+} satisfies Record<string, Pose>;
+export type VialyPose = keyof typeof vialyPoses;
+
+export function vialyLabel(label?: string) {
+  const value = label?.normalize("NFKC").replace(/\s+/g, " ").trim();
+  return value && !/trt[\s_-]*clinic/i.test(value) ? value : undefined;
+}
+export function vialyImagePath(pose: VialyPose) {
+  return `/images/mascot/${encodeURIComponent(vialyPoses[pose].file)}`;
+}
+export type GreetingPeriod = "morning" | "afternoon" | "evening";
+export function vialyGreetingPeriod(now: Date, timezone?: string | null): GreetingPeriod {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: validTimezone(timezone) ? timezone : "UTC", hour: "numeric", hourCycle: "h23" }).format(now));
+  return hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 18 ? "afternoon" : "evening";
+}
