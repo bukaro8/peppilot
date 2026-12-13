@@ -28,3 +28,24 @@ export function vialyGreetingPeriod(now: Date, timezone?: string | null): Greeti
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: validTimezone(timezone) ? timezone : "UTC", hour: "numeric", hourCycle: "h23" }).format(now));
   return hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 18 ? "afternoon" : "evening";
 }
+
+export const vialyContexts = {
+  welcome: "welcome", success: "thumbsUp", celebration: "celebrate",
+  empty: "wink", journal: "relaxed", protocols: "confident", cycles: "peek",
+  encouragement: "playful",
+} as const satisfies Record<string, VialyPose>;
+export type VialyContext = keyof typeof vialyContexts;
+export function resolveVialyPose(pose: unknown): VialyPose {
+  return typeof pose === "string" && Object.hasOwn(vialyPoses, pose) ? pose as VialyPose : "welcome";
+}
+export function calendarVialyState(states: string[], date: string, today: string) {
+  if (!states.length) return "empty";
+  return date <= today && states.every(state => state === "completed") ? "complete" : null;
+}
+// Browser-local acknowledgement only; eligibility is supplied from owner-scoped server records.
+export function claimFirstInjection(storage: Pick<Storage, "getItem" | "setItem">, userId: string, completedCount: number) {
+  if (completedCount !== 1) return false;
+  const key = `peppilot:vialy:first-injection:${userId}`;
+  try { if (storage.getItem(key)) return false; storage.setItem(key, "seen"); return true; }
+  catch { return false; }
+}

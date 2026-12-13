@@ -185,3 +185,6 @@ input:not([type="checkbox"]):not([type="radio"]):focus-visible, select:focus-vis
 @media (prefers-reduced-motion: no-preference) {
   .vialy-greet { animation: vialy-greet 600ms ease-out both; }
 }
+
+@keyframes vialy-bounce { 0% { opacity: 0; transform: translateY(4px); } 60% { opacity: 1; transform: translateY(-3px); } 100% { transform: translateY(0); } }
+@media (prefers-reduced-motion: no-preference) { .vialy-bounce { animation: vialy-bounce 700ms ease-out both; } }

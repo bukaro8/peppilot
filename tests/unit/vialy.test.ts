@@ -65,3 +65,53 @@ describe("approved Vialy artwork", () => {
     expect(html).toContain("thumbs up");
   });
 });
+
+describe("Vialy Phase 2 contexts", () => {
+  it("resolves contexts and safely falls back for unsupported poses", async () => {
+    const { resolveVialyPose, vialyContexts } = await import("@/lib/mascot/vialy");
+    for (const pose of Object.values(vialyContexts)) expect(resolveVialyPose(pose)).toBe(pose);
+    for (const pose of [null, undefined, "missing", "toString", "__proto__"]) expect(resolveVialyPose(pose)).toBe("welcome");
+  });
+  it("provides responsive sizes, accessible text and prioritised hero loading", () => {
+    for (const size of ["small", "medium", "large", "hero"] as const) {
+      const html = renderToStaticMarkup(createElement(Vialy, { size, description: "Your companion" }));
+      expect(html).toContain('alt="Your companion."');
+      expect(html).toContain("aspect-ratio:");
+    }
+    const html = renderToStaticMarkup(createElement(Vialy, { size: "hero", priority: true }));
+    expect(html).toContain("w-80");
+    expect(html).not.toContain('loading="lazy"');
+  });
+  it("contains long labels without changing the name or artwork", () => {
+    const label = "A very long private compound and ingredient name";
+    const html = renderToStaticMarkup(createElement(Vialy, { label }));
+    expect(html).toContain(label);
+    expect(html).toContain("truncate");
+    expect(html).toContain("width:31%");
+  });
+  it("celebrates only a fully completed non-future calendar day", async () => {
+    const { calendarVialyState } = await import("@/lib/mascot/vialy");
+    expect(calendarVialyState([], "2026-12-13", "2026-12-13")).toBe("empty");
+    expect(calendarVialyState(["completed", "completed"], "2026-12-13", "2026-12-13")).toBe("complete");
+    for (const unresolved of ["pending", "missed", "overdue", "skipped"]) expect(calendarVialyState(["completed", unresolved], "2026-12-13", "2026-12-13")).toBeNull();
+    expect(calendarVialyState(["completed"], "2026-12-14", "2026-12-13")).toBeNull();
+  });
+  it("acknowledges only a verified first injection once per account and browser", async () => {
+    const { claimFirstInjection } = await import("@/lib/mascot/vialy");
+    const values = new Map<string, string>();
+    const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+    expect(claimFirstInjection(storage, "owner", 0)).toBe(false);
+    expect(claimFirstInjection(storage, "owner", 2)).toBe(false);
+    expect(claimFirstInjection(storage, "owner", 1)).toBe(true);
+    expect(claimFirstInjection(storage, "owner", 1)).toBe(false);
+    expect(claimFirstInjection(storage, "another", 1)).toBe(true);
+    expect(claimFirstInjection({ getItem: () => { throw Error("blocked"); }, setItem: () => {} }, "owner", 1)).toBe(false);
+  });
+  it("renders a useful empty state without requiring the artwork", async () => {
+    const { VialyState } = await import("@/components/mascot/vialy-state");
+    const html = renderToStaticMarkup(VialyState({ context: "journal", title: "No entries", href: "/journal/measurements/new", action: "Add a measurement" }));
+    expect(html).toContain("No entries");
+    expect(html).toContain('href="/journal/measurements/new"');
+    expect(html).toContain("Add a measurement");
+  });
+});
