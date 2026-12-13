@@ -1,3 +1,4 @@
+import { VialyMilestone } from "@/components/mascot/vialy-milestone";
 import type { Metadata } from "next";
 import { Clock3, Filter, MapPin, Search } from "lucide-react";
 import Link from "next/link";
@@ -68,6 +69,7 @@ export default async function InjectionHistoryPage({
       <>
         {!one(query.date) ? <LocalDateRedirect path="/injections" /> : null}
         <CalendarHeader pendingCount={actions.pendingCount} />
+        {one(query.recorded) && <VialyMilestone userId={actor.userId} completedCount={recentResult.total} />}
         <InjectionDashboard
           actions={actions}
           date={date}

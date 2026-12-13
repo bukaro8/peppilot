@@ -13,6 +13,7 @@ import {
 
 import { HistoryBodyMap } from "@/components/injection/history-body-map";
 import { Button } from "@/components/ui/button";
+import { VialyState } from "@/components/mascot/vialy-state";
 import { VialySuccess } from "@/components/mascot/vialy-success";
 import type { BodyMapRotation } from "@/components/injection/body-map";
 import type {
@@ -378,7 +379,7 @@ export function InjectionDashboard({
           ) : (
             <div className="mt-4 rounded-2xl border border-dashed bg-background p-7 text-center">
               <CheckCircle2 className="mx-auto size-6 text-primary" />
-              <p className="mt-2 font-semibold">No injections recorded yet</p>
+              <VialyState title="Your history starts with a first log" href="/injections/new" action="Log an injection" />
             </div>
           )}
         </section>

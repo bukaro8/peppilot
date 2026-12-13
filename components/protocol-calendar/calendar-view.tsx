@@ -1,5 +1,7 @@
 "use client";
 
+import { VialyState } from "@/components/mascot/vialy-state";
+import { calendarVialyState } from "@/lib/mascot/vialy";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -17,6 +19,7 @@ export function CalendarView({ view, selected, dates, items, today, previous, ne
   const touch = useRef<{ x: number; y: number } | null>(null);
   const grouped = new Map<string, CalendarItem[]>();
   for (const item of items) grouped.set(item.event.date, [...grouped.get(item.event.date) ?? [], item]);
+  const mood = calendarVialyState((grouped.get(chosen) ?? []).map(item => item.state), chosen, today);
   const reverseDates = [...dates].reverse();
   const yesterday = new Date(new Date(today + "T00:00:00Z").valueOf() - 86400000).toISOString().slice(0, 10);
   function choose(date: string) {
@@ -53,6 +56,7 @@ export function CalendarView({ view, selected, dates, items, today, previous, ne
       touch.current = null;
       if (direction) { e.preventDefault(); router.push(`/calendar/${view}?date=${direction === "next" ? next : previous}`); }
     }} onTouchCancel={() => { touch.current = null; }}>
+      {mood && <div className="mb-4"><VialyState context={mood === "complete" ? "success" : "empty"} title={mood === "complete" ? "You’re all caught up." : "No scheduled administrations"} href={mood === "empty" ? "/cycles" : undefined} action="View cycles">{formatCalendarDate(chosen, { dateStyle: "long" })}</VialyState></div>}
       {view === "week" ? <div className="space-y-5">{reverseDates.map(agenda)}</div> : <>
         <div className="overflow-hidden rounded-2xl border bg-background" aria-label="Month dates">
           <div className="grid grid-cols-7 border-b bg-muted/40">{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(day => <span key={day} className="py-2 text-center text-[10px] font-semibold text-muted-foreground sm:text-xs">{day}</span>)}</div>

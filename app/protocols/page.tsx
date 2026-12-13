@@ -1,3 +1,4 @@
+import { VialyState } from "@/components/mascot/vialy-state";
 import { getProtocolDraftAction } from "@/lib/member-protocol/draft-action";
 import { getProtocolCycles } from "@/lib/protocol-cycle/service";
 import type { Metadata } from "next";
@@ -50,9 +51,9 @@ export default async function ProtocolsPage({ searchParams }: ProtocolsPageProps
           </div>
         ) : (
           <div className="mt-7 rounded-2xl border border-dashed bg-background p-6 text-center sm:mt-10 sm:rounded-[2rem] sm:p-12">
-            <ClipboardPlus className="mx-auto size-8 text-primary" aria-hidden="true" />
-            <h2 className="mt-5 text-2xl font-bold">No private drafts yet</h2>
-            <p className="mx-auto mt-2 max-w-lg leading-7 text-muted-foreground">Start from a blank schedule or browse published templates for a private copy.</p>
+            <VialyState framed={false} context="protocols" title="Ready to make it yours?">Choose a starting point below.</VialyState>
+
+
             <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row"><Button asChild><Link href="/templates">Browse protocol library</Link></Button><Button variant="outline" asChild><Link href="/protocols/new">Create custom protocol</Link></Button></div>
           </div>
         )}

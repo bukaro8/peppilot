@@ -1,3 +1,4 @@
+import { VialyState } from "@/components/mascot/vialy-state";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Activity, ArrowRight, BookOpen, CalendarRange, CirclePause, CircleStop, FlaskConical, Plus } from "lucide-react";
@@ -43,7 +44,7 @@ export default async function CyclesPage() {
             })}
           </div>
         ) : (
-          <div className="mt-7 rounded-2xl border border-dashed bg-background p-6 text-center sm:mt-10 sm:rounded-[2rem] sm:p-12"><CalendarRange className="mx-auto size-8 text-primary" aria-hidden="true" /><h2 className="mt-4 text-xl font-bold sm:mt-5 sm:text-2xl">No cycles yet</h2><p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">Choose a saved protocol, browse the approved library or create a custom schedule.</p><Button className="mt-5" asChild><Link href="/protocols?start=1"><Plus className="size-4" aria-hidden="true" />Start new cycle</Link></Button></div>
+          <div className="mt-7 rounded-2xl border border-dashed bg-background p-6 text-center sm:mt-10 sm:rounded-[2rem] sm:p-12"><VialyState framed={false} context="cycles" title="Your next journey starts here." /><p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">Choose a saved protocol, browse the approved library or create a custom schedule.</p><Button className="mt-5" asChild><Link href="/protocols?start=1"><Plus className="size-4" aria-hidden="true" />Start new cycle</Link></Button></div>
         )}
       </section>
     </main>
