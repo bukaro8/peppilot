@@ -1,3 +1,5 @@
+
+import { CardVialyRow } from "@/components/mascot/card-vialy";
 import { VialyMilestone } from "@/components/mascot/vialy-milestone";
 import type { Metadata } from "next";
 import { Clock3, Filter, MapPin, Search } from "lucide-react";
@@ -265,8 +267,8 @@ export default async function InjectionHistoryPage({
                     className="block rounded-2xl border bg-background p-5 shadow-sm transition hover:border-primary/30"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <h3 className="font-bold">{record.peptideName}</h3>
+                      <div className="min-w-0 flex-1">
+                        <CardVialyRow context="injection" status={record.status} label={record.peptideName}><h3 className="font-bold">{record.peptideName}</h3></CardVialyRow>
                         <p className="mt-1 text-sm text-muted-foreground">
                           {record.cycleName}
                         </p>

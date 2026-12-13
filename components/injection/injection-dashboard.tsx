@@ -1,3 +1,5 @@
+
+import { CardVialy, CardVialyRow } from "@/components/mascot/card-vialy";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -47,8 +49,8 @@ function TodayCard({
   return (
     <article className="rounded-2xl border bg-background p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="font-bold">{action.event.peptideName}</h3>
+        <div className="min-w-0 flex-1">
+          <CardVialyRow dense context="injection" status={action.state} label={action.event.peptideName}><h3 className="font-bold">{action.event.peptideName}</h3></CardVialyRow>
           <p className="mt-1 text-xs text-muted-foreground">
             {action.event.cycleName}
           </p>
@@ -143,7 +145,7 @@ function SiteCard({
       className={`group flex min-h-24 min-w-0 flex-col justify-between rounded-2xl border p-3 shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 ${details.card}`}
     >
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <h4 className="text-sm font-bold text-foreground">
             {formatAnatomicalInjectionSite(siteId)}
           </h4>
@@ -359,9 +361,10 @@ export function InjectionDashboard({
                 <Link
                   key={record.id}
                   href={`/injections/${record.id}`}
-                  className="flex items-center justify-between gap-4 rounded-2xl border bg-background p-4 shadow-sm"
+                  className="flex items-center justify-between gap-3 rounded-2xl border bg-background p-4 shadow-sm"
                 >
-                  <div>
+                  <CardVialy context="injection" status={record.status} dense />
+                  <div className="min-w-0 flex-1">
                     <p className="font-bold">{record.peptideName}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {record.injectionSiteId

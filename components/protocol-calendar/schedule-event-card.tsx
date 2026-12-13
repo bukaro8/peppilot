@@ -1,3 +1,5 @@
+
+import { CardVialy } from "@/components/mascot/card-vialy";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import type { CalendarItem } from "@/lib/protocol-calendar/view-model";
@@ -15,6 +17,7 @@ export function ScheduleEventCard({ item }: { item: CalendarItem }) {
   const href = record ? `/injections/${record.id}` : `/injections/new?occurrence=${encodeURIComponent(event.id)}`;
   return <details className="group rounded-xl border bg-background">
     <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+      <CardVialy context="calendar" status={state} dense />
       <div className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{event.peptideName}</span><span className="text-xs text-muted-foreground">{formatDoseAmount(event.doseAmount)} {event.doseUnit} · {event.timeOfDay ?? "Any time"}</span></div>
       <span className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold capitalize ${statusStyles[state]}`}>{state}</span>
       <ChevronDown className="size-4 shrink-0 text-muted-foreground transition group-open:rotate-180" aria-hidden="true" />

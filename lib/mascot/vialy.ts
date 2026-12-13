@@ -54,3 +54,16 @@ export function claimFirstInjection(storage: Pick<Storage, "getItem" | "setItem"
 export function shortVialyLabel(value?: string) {
   return vialyLabel(value)?.split(/\s+[—–]\s+/)[0].trim();
 }
+
+export type VialyCardContext = "cycle" | "calendar" | "injection" | "library" | "draft";
+const cardPoses = { cycle: "confident", calendar: "wave", injection: "welcome", library: "welcome", draft: "wave" } as const satisfies Record<VialyCardContext, VialyPose>;
+export function cardVialyPose(context: VialyCardContext, status?: string): VialyPose {
+  if (status === "completed") return "thumbsUp";
+  if (["missed", "overdue", "skipped", "cancelled", "paused"].includes(status ?? "")) return "relaxed";
+  return cardPoses[context];
+}
+export function cardVialyLabel(label?: string, dense = false) {
+  const short = shortVialyLabel(label);
+  // At 72px, only short names fit legibly in the measured belly area.
+  return !dense && short && short.length <= 4 ? short : undefined;
+}

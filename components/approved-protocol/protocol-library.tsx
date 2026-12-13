@@ -1,5 +1,7 @@
 "use client";
 
+import { CardVialyRow } from "@/components/mascot/card-vialy";
+
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FlaskConical, Search } from "lucide-react";
@@ -27,7 +29,7 @@ export function ProtocolLibrary({ entries: allTemplates, initialSearch = "", onb
             {templates.map((template) => (
               <Link key={template.catalogueEntryId} href={`/templates/${template.slug}${onboarding ? "?onboarding=1" : ""}`} className="group flex min-h-44 flex-col rounded-2xl border bg-background/90 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 sm:min-h-56 sm:rounded-[1.75rem] sm:p-6">
                 <div className="flex items-center justify-between gap-3"><span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground">3 approved options</span><FlaskConical className="size-5 text-orange-500" aria-hidden="true" /></div>
-                <h2 className="mt-4 text-xl font-bold tracking-[-0.035em] sm:mt-6 sm:text-2xl">{template.displayName}</h2>
+                <div className="mt-4"><CardVialyRow context="library" label={template.displayName}><h2 className="text-xl font-bold tracking-[-0.035em] sm:text-2xl">{template.displayName}</h2></CardVialyRow></div>
                 <p className="mt-2 text-sm capitalize text-muted-foreground">{template.kind.replaceAll("_", " ")}</p>
                 <span className="mt-auto inline-flex items-center gap-2 pt-6 text-sm font-semibold">Choose a protocol <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" /></span>
               </Link>

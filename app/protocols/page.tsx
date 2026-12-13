@@ -1,3 +1,5 @@
+
+import { CardVialyRow } from "@/components/mascot/card-vialy";
 import { VialyState } from "@/components/mascot/vialy-state";
 import { getProtocolDraftAction } from "@/lib/member-protocol/draft-action";
 import { getProtocolCycles } from "@/lib/protocol-cycle/service";
@@ -42,7 +44,7 @@ export default async function ProtocolsPage({ searchParams }: ProtocolsPageProps
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold"><FilePenLine className="size-3.5" aria-hidden="true" />Draft</span>
                   {protocol.origin === "template" ? <Copy className="size-5 text-primary" aria-hidden="true" /> : <ClipboardPlus className="size-5 text-primary" aria-hidden="true" />}
                 </div>
-                <h2 className="mt-4 text-xl font-bold tracking-[-0.035em] sm:mt-6 sm:text-2xl">{protocol.name}</h2>
+                <div className="mt-4"><CardVialyRow context="draft" label={protocol.name}><h2 className="text-xl font-bold tracking-[-0.035em] sm:text-2xl">{protocol.name}</h2></CardVialyRow></div>
                 <p className="mt-1 text-sm font-medium text-primary">{protocol.durationType === "fixed_cycle" ? `${protocol.durationDays} days` : protocol.durationType === "open_ended" ? "Ongoing" : "As needed"}</p>
                 <p className="mt-3 text-sm leading-6 text-muted-foreground">{protocol.origin === "template" ? `${protocol.templateScheduleUnchanged ? "Unchanged" : "Customised"} copy of ${protocol.sourceTemplateName ?? "a template"}, version ${protocol.sourceTemplateVersionNumber}` : protocol.origin === "approved_preset" ? "Editable copy of an approved protocol" : "Custom schedule"}</p>
                 <div className="mt-5 grid grid-cols-2 gap-2 sm:mt-auto sm:pt-6"><Button variant="outline" size="sm" asChild><Link href={`/protocols/${protocol.id}`}>View draft<ArrowRight className="size-4" aria-hidden="true" /></Link></Button><Button size="sm" asChild><Link href={action.href}><CalendarPlus className="size-4" aria-hidden="true" />{action.label}</Link></Button></div>

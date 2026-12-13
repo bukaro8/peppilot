@@ -1,5 +1,7 @@
 "use client";
 
+import { CardVialy } from "@/components/mascot/card-vialy";
+
 import { useActionState, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -277,8 +279,8 @@ export function QuickInjectionForm({
       {selectedOption ? (
         <div className="rounded-2xl border border-primary/20 bg-secondary/45 p-4">
           <div className="flex items-start gap-3">
-            <Syringe className="mt-0.5 size-5 text-primary" />
-            <div>
+            <CardVialy context="injection" label={selectedOption.peptideName} />
+            <div className="min-w-0 flex-1 break-words">
               <p className="font-bold">
                 Ready to record {selectedOption.peptideName}
               </p>

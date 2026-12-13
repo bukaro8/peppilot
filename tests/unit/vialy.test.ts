@@ -142,3 +142,46 @@ describe("protocol-aware Vialy compositions", () => {
     expect(html).toContain("min-w-0");
   });
 });
+
+describe("compact card mascot", () => {
+  it("uses deterministic contexts without celebratory missed/skipped poses", async () => {
+    const { cardVialyPose } = await import("@/lib/mascot/vialy");
+    expect(cardVialyPose("cycle", "active")).toBe("confident");
+    expect(cardVialyPose("calendar", "pending")).toBe("wave");
+    expect(cardVialyPose("library")).toBe("welcome");
+    expect(cardVialyPose("draft")).toBe("wave");
+    expect(cardVialyPose("injection", "completed")).toBe("thumbsUp");
+    for (const status of ["missed", "skipped", "overdue", "cancelled", "paused"]) expect(cardVialyPose("calendar", status)).toBe("relaxed");
+  });
+  it("only shows labels readable at card size", async () => {
+    const { cardVialyLabel } = await import("@/lib/mascot/vialy");
+    expect(cardVialyLabel("GLOW — Most Used")).toBe("GLOW");
+    expect(cardVialyLabel("hCG")).toBe("hCG");
+    expect(cardVialyLabel("TRT")).toBe("TRT");
+    expect(cardVialyLabel("Retatrutide")).toBeUndefined();
+    expect(cardVialyLabel("TRT Clinic")).toBeUndefined();
+    expect(cardVialyLabel("GLOW", true)).toBeUndefined();
+  });
+  it("keeps decorative slots silent, non-interactive, lazy and still", async () => {
+    const { CardVialy } = await import("@/components/mascot/card-vialy");
+    const html = renderToStaticMarkup(createElement(CardVialy, { context: "draft", label: "GLOW" }));
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('alt=""');
+    expect(html).toContain('loading="lazy"');
+    expect(html).toContain("GLOW");
+    expect(html).toContain("pointer-events-none");
+    expect(html).not.toContain("vialy-greet");
+    expect(html).not.toContain("vialy-bounce");
+    const dense = renderToStaticMarkup(createElement(CardVialy, { context: "calendar", dense: true, label: "GLOW" }));
+    expect(dense).toContain("w-8");
+    expect(dense).not.toContain("GLOW");
+  });
+  it("reserves card space and keeps card text separate from artwork", async () => {
+    const { CardVialyRow } = await import("@/components/mascot/card-vialy");
+    const html = renderToStaticMarkup(CardVialyRow({ context: "library", label: "GLOW", children: createElement("h2", null, "GLOW") }));
+    expect(html).toContain("min-w-0 flex-1");
+    expect(html).toContain("aspect-ratio:");
+    expect(html).toContain("<h2>GLOW</h2>");
+    expect(html).toContain("w-18");
+  });
+});

@@ -1,8 +1,10 @@
+
+import { CardVialyRow } from "@/components/mascot/card-vialy";
 import { VialyProtocolHeading } from "@/components/mascot/vialy-protocol-heading";
 import { VialySuccess } from "@/components/mascot/vialy-success";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, ArrowLeft, CalendarClock, CalendarDays, CalendarPlus, CheckCircle2, Clock3, History, PencilLine, Target } from "lucide-react";
+import { Activity, ArrowLeft, CalendarDays, CalendarPlus, CheckCircle2, Clock3, History, PencilLine, Target } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import {
@@ -116,7 +118,7 @@ export default async function CyclePage({ params, searchParams }: CyclePageProps
           {query.goals ? <div className="mt-6"><FormMessage tone="success">Cycle goals and baseline snapshots saved.</FormMessage></div> : null}
 
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            <section className="rounded-2xl border bg-muted/30 p-5"><CalendarClock className="size-5 text-primary" aria-hidden="true" /><h2 className="mt-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Cycle dates</h2><p className="mt-2 font-semibold">Started {cycle.startDate}</p><p className="mt-1 text-sm text-muted-foreground">{cycle.plannedEndDate ? `Expected completion ${cycle.plannedEndDate}` : "No automatic stopping date"}</p>{cycle.endedOn ? <p className="mt-1 text-sm text-muted-foreground">Ended {cycle.endedOn}</p> : null}</section>
+            <section className="rounded-2xl border bg-muted/30 p-5"><CardVialyRow context="cycle" status={cycle.status} label={cycle.name}><h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Cycle dates</h2></CardVialyRow><p className="mt-2 font-semibold">Started {cycle.startDate}</p><p className="mt-1 text-sm text-muted-foreground">{cycle.plannedEndDate ? `Expected completion ${cycle.plannedEndDate}` : "No automatic stopping date"}</p>{cycle.endedOn ? <p className="mt-1 text-sm text-muted-foreground">Ended {cycle.endedOn}</p> : null}</section>
             <section className="rounded-2xl border bg-muted/30 p-5"><History className="size-5 text-primary" aria-hidden="true" /><h2 className="mt-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Protocol provenance</h2>{cycle.sourceTemplateVersionId ? <><p className="mt-2 font-semibold">{cycle.sourceTemplateName}, version {cycle.sourceTemplateVersionNumber}</p><p className="mt-1 text-sm text-muted-foreground">{cycle.firstDeviatedOn ? `First changed ${cycle.firstDeviatedOn}; ${matchingWeeks} complete earlier matching week${matchingWeeks === 1 ? "" : "s"} preserved.` : "Schedule still matches the original template."}</p></> : <p className="mt-2 font-semibold">{cycle.approvedDefinition ? "Approved protocol copy" : "Custom protocol"}</p>}</section>
           </div>
 
