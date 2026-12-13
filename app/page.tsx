@@ -1,6 +1,8 @@
 import { ArrowRight, Compass, Menu } from "lucide-react";
 import Link from "next/link";
 
+import { Vialy } from "@/components/mascot/vialy";
+import { vialyContexts } from "@/lib/mascot/vialy";
 import { Button } from "@/components/ui/button";
 import { AppBrand } from "@/components/brand/app-brand";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -44,20 +46,20 @@ export default function Home() {
 
       <section
         id="main-content"
-        className="mx-auto grid w-full max-w-6xl gap-12 px-5 pb-16 pt-16 sm:px-8 sm:pb-24 sm:pt-24 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:px-10 lg:pt-28"
+        className="mx-auto grid w-full max-w-6xl gap-5 px-5 pb-10 pt-4 sm:px-8 sm:pb-16 sm:pt-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:px-10 lg:pt-16"
       >
         <div className="max-w-2xl">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-white/65 px-3.5 py-2 text-sm font-semibold text-primary shadow-sm backdrop-blur">
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-background/65 px-3.5 py-2 text-sm font-semibold text-primary shadow-sm backdrop-blur">
             <Compass className="size-4" aria-hidden="true" />
             Your journey, clearly mapped
           </div>
-          <h1 className="text-balance text-5xl font-bold leading-[0.98] tracking-[-0.055em] sm:text-6xl lg:text-7xl">
+          <h1 className="text-balance text-4xl font-bold leading-[0.98] tracking-[-0.055em] sm:text-6xl lg:text-7xl">
             Stay on course with <span className="text-primary">PepPilot.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-pretty text-lg leading-8 text-muted-foreground sm:text-xl">
+          <p className="mt-4 max-w-xl text-pretty text-base leading-7 text-muted-foreground sm:text-xl">
             A calm, organised home for your peptide journey—designed to make tracking feel simple and progress easier to understand.
           </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
             <Button size="lg" asChild>
               <Link href="/sign-in">
                 Get started
@@ -70,32 +72,8 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="relative mx-auto w-full max-w-sm lg:max-w-none" aria-hidden="true">
-          <div className="absolute -inset-6 -z-10 rotate-3 rounded-[2.5rem] bg-secondary/70" />
-          <div className="rounded-[2rem] border bg-card/85 p-5 shadow-[0_24px_70px_-32px_oklch(0.35_0.08_275/.4)] backdrop-blur sm:p-7">
-            <div className="flex items-center justify-between border-b pb-5">
-              <div>
-                <div className="h-2.5 w-20 rounded-full bg-secondary" />
-                <div className="mt-2.5 h-2 w-12 rounded-full bg-muted" />
-              </div>
-              <div className="size-10 rounded-full bg-accent" />
-            </div>
-            <div className="grid grid-cols-7 gap-2 py-6">
-              {Array.from({ length: 28 }, (_, index) => (
-                <div
-                  key={index}
-                  className={`aspect-square rounded-full ${
-                    [4, 9, 15, 22].includes(index) ? "bg-primary" : "bg-muted"
-                  }`}
-                />
-              ))}
-            </div>
-            <div className="rounded-2xl bg-secondary/65 p-4">
-              <div className="h-2.5 w-28 rounded-full bg-primary/25" />
-              <div className="mt-3 h-2 w-full rounded-full bg-white/80" />
-              <div className="mt-2 h-2 w-3/4 rounded-full bg-white/80" />
-            </div>
-          </div>
+        <div className="mx-auto flex items-center justify-center lg:justify-end">
+          <Vialy pose={vialyContexts.welcome} size="hero" priority description="Meet Vialy, your friendly PepPilot companion, waving hello" />
         </div>
       </section>
 

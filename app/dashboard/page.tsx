@@ -64,7 +64,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     <main className="min-h-screen bg-secondary/20">
       {!query.date ? <LocalDateRedirect path={localDatePath} /> : null}
       <CalendarHeader pendingCount={actions.pendingCount} />
-      <section className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 sm:px-8 lg:px-10">
+      <section className="mx-auto w-full max-w-6xl px-5 pb-16 pt-4 sm:pt-6 sm:px-8 lg:px-10">
         {query.welcome ? <div className="mb-6"><FormMessage tone="success">You&apos;re set up. Your schedules and next actions will appear here automatically.</FormMessage></div> : null}
         {query.onboarding === "skipped" ? <div className="mb-6"><FormMessage tone="success">Your progress is saved. Resume guided setup whenever you are ready.</FormMessage></div> : null}
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between"><VialyGreeting timezone={profile?.timezone ?? null} initialPeriod={vialyGreetingPeriod(new Date(), profile?.timezone)} dateLabel={formatCalendarDate(date, { dateStyle: "full" })} /><div className="flex flex-wrap gap-2"><Button variant="outline" asChild><Link href={`/journal/check-ins/${date}`}><ClipboardCheck className="size-4" aria-hidden="true" />Daily check-in</Link></Button><Button asChild><Link href={`/calendar/week?date=${date}`}><CalendarDays className="size-4" aria-hidden="true" />Open calendar</Link></Button></div></div>
