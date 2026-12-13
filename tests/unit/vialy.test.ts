@@ -115,3 +115,30 @@ describe("Vialy Phase 2 contexts", () => {
     expect(html).toContain("Add a measurement");
   });
 });
+
+describe("protocol-aware Vialy compositions", () => {
+  it("uses meaningful short labels and suppresses prohibited names before shortening", async () => {
+    const { shortVialyLabel } = await import("@/lib/mascot/vialy");
+    expect(shortVialyLabel("GLOW — Most Used")).toBe("GLOW");
+    expect(shortVialyLabel("hCG")).toBe("hCG");
+    expect(shortVialyLabel("Retatrutide – Conservative")).toBe("Retatrutide");
+    expect(shortVialyLabel("TRT Clinic — Private")).toBeUndefined();
+    expect(shortVialyLabel(undefined)).toBeUndefined();
+  });
+  it("keeps the planner illustrative without inventing doses", async () => {
+    const { VialyPlanner } = await import("@/components/mascot/vialy-planner");
+    const html = renderToStaticMarkup(createElement(VialyPlanner));
+    expect(html).toContain("Your plan");
+    expect(html).toContain("your schedule stays yours");
+    expect(html).toContain("labelled PepPilot");
+    expect(html).not.toMatch(/\b(mg|mcg|IU)\b/);
+    expect(html).toContain("aspect-[1.55]");
+  });
+  it("keeps summary text independent of the labelled artwork", async () => {
+    const { VialyProtocolHeading } = await import("@/components/mascot/vialy-protocol-heading");
+    const html = renderToStaticMarkup(VialyProtocolHeading({ label: "GLOW — Most Used", children: createElement("h1", null, "GLOW — Most Used") }));
+    expect(html).toContain("<h1>GLOW — Most Used</h1>");
+    expect(html).toContain("labelled GLOW");
+    expect(html).toContain("min-w-0");
+  });
+});

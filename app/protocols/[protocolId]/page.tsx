@@ -1,3 +1,4 @@
+import { VialyProtocolHeading } from "@/components/mascot/vialy-protocol-heading";
 import { VialySuccess } from "@/components/mascot/vialy-success";
 import { getProtocolCycles } from "@/lib/protocol-cycle/service";
 import type { Metadata } from "next";
@@ -47,7 +48,7 @@ export default async function ProtocolPage({ params, searchParams }: ProtocolPag
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <div className="flex flex-wrap gap-2"><span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold">Private draft</span>{protocol.origin === "template" ? <span className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold"><Copy className="size-3.5" aria-hidden="true" />{protocol.templateScheduleUnchanged ? "Template unchanged" : "Template customised"}</span> : protocol.origin === "approved_preset" ? <span className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold"><Copy className="size-3.5" aria-hidden="true" />Approved copy</span> : <span className="rounded-full border px-3 py-1.5 text-xs font-semibold">Custom</span>}</div>
-              <h1 className="mt-4 text-3xl font-bold tracking-[-0.05em] sm:mt-6 sm:text-5xl">{protocol.name}</h1>
+              <VialyProtocolHeading showMascot={!query.created} label={protocol.entries[0]?.displayName ?? protocol.name}><h1 className="mt-4 text-3xl font-bold tracking-[-0.05em] sm:mt-6 sm:text-5xl">{protocol.name}</h1></VialyProtocolHeading>
               {protocol.description ? <p className="mt-4 max-w-2xl text-lg leading-8 text-muted-foreground">{protocol.description}</p> : null}
             </div>
             <div className="flex flex-wrap gap-2">{<Button variant="outline" asChild><Link href={`/protocols/${protocol.id}/edit`}><Pencil className="size-4" aria-hidden="true" />Edit draft</Link></Button>}<Button asChild><Link href={activeCycles.find((cycle) => cycle.sourceProtocolId === protocol.id) ? `/cycles/${activeCycles.find((cycle) => cycle.sourceProtocolId === protocol.id)!.id}` : `/cycles/new?protocolId=${protocol.id}`}><CalendarPlus className="size-4" aria-hidden="true" />{activeCycles.some((cycle) => cycle.sourceProtocolId === protocol.id) ? "View active cycle" : "Start cycle"}</Link></Button></div>

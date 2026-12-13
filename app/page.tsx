@@ -1,8 +1,7 @@
 import { ArrowRight, Compass, Menu } from "lucide-react";
 import Link from "next/link";
 
-import { Vialy } from "@/components/mascot/vialy";
-import { vialyContexts } from "@/lib/mascot/vialy";
+import { VialyPlanner } from "@/components/mascot/vialy-planner";
 import { Button } from "@/components/ui/button";
 import { AppBrand } from "@/components/brand/app-brand";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -46,7 +45,7 @@ export default function Home() {
 
       <section
         id="main-content"
-        className="mx-auto grid w-full max-w-6xl gap-5 px-5 pb-10 pt-4 sm:px-8 sm:pb-16 sm:pt-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:px-10 lg:pt-16"
+        className="mx-auto grid w-full max-w-6xl gap-5 px-5 pb-10 pt-4 sm:px-8 sm:pb-16 sm:pt-12 lg:grid-cols-[1.2fr_0.8fr] lg:content-center lg:px-10 lg:pt-12"
       >
         <div className="max-w-2xl">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-background/65 px-3.5 py-2 text-sm font-semibold text-primary shadow-sm backdrop-blur">
@@ -59,21 +58,11 @@ export default function Home() {
           <p className="mt-4 max-w-xl text-pretty text-base leading-7 text-muted-foreground sm:text-xl">
             A calm, organised home for your peptide journey—designed to make tracking feel simple and progress easier to understand.
           </p>
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-            <Button size="lg" asChild>
-              <Link href="/sign-in">
-                Get started
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
-            </Button>
-            <p className="self-center text-sm text-muted-foreground sm:ml-2">
-              Secure, password-free sign in.
-            </p>
-          </div>
         </div>
-
-        <div className="mx-auto flex items-center justify-center lg:justify-end">
-          <Vialy pose={vialyContexts.welcome} size="hero" priority description="Meet Vialy, your friendly PepPilot companion, waving hello" />
+        <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2"><VialyPlanner /></div>
+        <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-2 sm:items-start">
+          <Button size="lg" className="w-full sm:w-auto" asChild><Link href="/sign-in">Get started<ArrowRight className="size-4" aria-hidden="true" /></Link></Button>
+          <p className="text-center text-sm text-muted-foreground">Secure, password-free sign in.</p>
         </div>
       </section>
 

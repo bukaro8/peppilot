@@ -49,3 +49,8 @@ export function claimFirstInjection(storage: Pick<Storage, "getItem" | "setItem"
   try { if (storage.getItem(key)) return false; storage.setItem(key, "seen"); return true; }
   catch { return false; }
 }
+
+// Prefer the compound portion of an approved/private protocol title, without rewriting names.
+export function shortVialyLabel(value?: string) {
+  return vialyLabel(value)?.split(/\s+[—–]\s+/)[0].trim();
+}

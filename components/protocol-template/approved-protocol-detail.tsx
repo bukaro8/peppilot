@@ -1,3 +1,4 @@
+import { VialyProtocolHeading } from "@/components/mascot/vialy-protocol-heading";
 import Link from "next/link";
 import { CalendarDays, ExternalLink, FlaskConical, PencilLine } from "lucide-react";
 
@@ -12,8 +13,8 @@ export function ApprovedProtocolDetail({ onboarding = false, presets, requested 
   const sources = context.sources.filter((source) => selected.definition.source_ids.includes(source.id));
 
   return <>
-    <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-primary sm:mt-7 sm:text-sm">{context.kind}</p>
-    <h1 className="mt-2 text-3xl font-bold tracking-[-0.05em] sm:text-6xl">{selected.displayName}</h1>
+    <VialyProtocolHeading label={selected.displayName}><div><p className="mt-5 text-xs font-semibold uppercase tracking-wider text-primary sm:mt-7 sm:text-sm">{context.kind}</p>
+    <h1 className="mt-2 text-3xl font-bold tracking-[-0.05em] sm:text-6xl">{selected.displayName}</h1></div></VialyProtocolHeading>
     <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground sm:mt-4 sm:text-base sm:leading-7">{context.category_explanation}</p>
     <div className="mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:gap-3 lg:grid-cols-4" aria-label="Protocol choices">
       {presets.map((preset) => <Link key={preset.id} href={`/templates/${preset.catalogueSlug}?preset=${preset.category}${onboarding ? "&onboarding=1" : ""}`} className={`rounded-xl border p-4 transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 sm:rounded-2xl sm:p-5 ${preset.id === selected.id ? "border-primary bg-primary text-primary-foreground shadow-lg" : "bg-card hover:border-primary/50"}`}><p className="font-bold">{formatCategory(preset.category)}</p><p className={`mt-1 text-xs sm:mt-2 sm:text-sm ${preset.id === selected.id ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{formatApprovedDuration(preset.definition)}</p></Link>)}

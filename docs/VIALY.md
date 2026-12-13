@@ -11,3 +11,11 @@ The first-injection acknowledgement uses the existing owner-scoped completed-log
 Deferred: upcoming/final-cycle-day appearances, week/consistency/finished-cycle milestones, distinct first-journal-entry milestones and cross-device acknowledgement. These need separately verified eligibility and acknowledgement semantics; no lifecycle or scheduling rules were changed for this presentation work.
 
 Validation: 193 unit tests, 87 PostgreSQL integration tests, TypeScript, ESLint and production Docker build. Chrome checks covered landing/dashboard widths 320/360/390/430/1280, representative light/dark screens, onboarding, empty journal/protocol states, weekly/monthly calendars, real draft/cycle/injection/check-in saves and refresh suppression. Reduced-motion enablement and physical devices were not browser-tested. The hero's 640px WebP response measured 59,648 bytes versus the original 1,224,189-byte PNG; this measures delivery size, not a before/after page-speed improvement.
+
+## Integrated planner and protocol identity
+
+The landing hero pairs the unchanged waving artwork with a CSS planner, ahead of the mobile CTA. Its calendar is explicitly an illustration, with no medication or dose prescription. At 320px the composition reserves extra height to separate it from the CTA.
+
+Library introductions, approved compound previews, private draft details and cycle summaries use `VialyProtocolHeading`. Labels prefer the compound portion before an en/em dash; the full record title remains unchanged. Long labels truncate with their full name in the accessible image description. Labelled confirmations use medium artwork. On a creation confirmation, the heading mascot is omitted to avoid duplication. Editors, safety notices and schedule rows remain free of mascots.
+
+Validation for this refinement: TypeScript, ESLint, 196 unit tests, 87 isolated PostgreSQL integration tests and production Docker build passed. Chrome checks covered 320px/390px/1280px, light/dark hero and GLOW preview, a real private-copy save and cycle start, labelled draft/cycle confirmations, and long-label truncation on Retatrutide. Original images, reference definitions, authentication and scheduling logic are unchanged. Physical devices were not tested.
