@@ -22,7 +22,7 @@ Validation for this refinement: TypeScript, ESLint, 196 unit tests, 87 isolated 
 
 ## Card UI
 
-`CardVialy` / `CardVialyRow` provide an in-flow decorative slot: 72px for roomy cards, 32px for dense rows. Images are lazy, silent to screen readers, non-interactive and unanimated. Short labels (up to four characters after protocol-title shortening) fit the measured belly area; longer or dense-row labels are hidden instead of rendered illegibly. The full compound/protocol name remains in card text. Existing larger mascot variants continue to truncate long labels.
+`CardVialy` / `CardVialyRow` provide an in-flow decorative slot: 72px for roomy cards, 32px for dense rows. Images are lazy, silent to screen readers, non-interactive and unanimated. Card labels use the first four characters after protocol-title shortening (for example, Retatrutide → Reta); dense-row labels remain hidden. The full compound/protocol name remains in card text. Existing larger mascot variants continue to truncate long labels.
 
 Integrated surfaces: dashboard cycles and scheduled actions, My Cycles, cycle-date summaries, weekly/monthly occurrence rows, injection dashboard scheduled/recent cards, injection history and record summaries, Quick Log's ready-to-record card, compound library cards, approved category/preview cards and draft list cards. Existing draft detail and cycle-start summary mascots remain. Site-status tiles, adherence figures, schedule/editor rows and warnings deliberately retain their focused presentation.
 

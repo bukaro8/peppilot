@@ -158,7 +158,8 @@ describe("compact card mascot", () => {
     expect(cardVialyLabel("GLOW — Most Used")).toBe("GLOW");
     expect(cardVialyLabel("hCG")).toBe("hCG");
     expect(cardVialyLabel("TRT")).toBe("TRT");
-    expect(cardVialyLabel("Retatrutide")).toBeUndefined();
+    expect(cardVialyLabel("Retatrutide")).toBe("Reta");
+    expect(cardVialyLabel("NAD+ with wolverine")).toBe("NAD+");
     expect(cardVialyLabel("TRT Clinic")).toBeUndefined();
     expect(cardVialyLabel("GLOW", true)).toBeUndefined();
   });

@@ -72,8 +72,8 @@ export function cardVialyPose(context: VialyCardContext, status?: string, varian
 }
 export function cardVialyLabel(label?: string, dense = false) {
   const short = shortVialyLabel(label);
-  // At 72px, only short names fit legibly in the measured belly area.
-  return !dense && short && short.length <= 4 ? short : undefined;
+  // Keep labels readable at card size by displaying the first four characters.
+  return !dense && short ? Array.from(short).slice(0, 4).join("") : undefined;
 }
 
 // Distribute visible protocol cards evenly: each run of ten uses all ten images.
