@@ -57,9 +57,17 @@ export function shortVialyLabel(value?: string) {
 
 export type VialyCardContext = "cycle" | "calendar" | "injection" | "library" | "draft";
 const cardPoses = { cycle: "confident", calendar: "wave", injection: "welcome", library: "welcome", draft: "wave" } as const satisfies Record<VialyCardContext, VialyPose>;
-export function cardVialyPose(context: VialyCardContext, status?: string): VialyPose {
+// Stable pseudo-random selection avoids changing images on rerenders or hydration.
+export function vialyVariantPose(key: string): VialyPose {
+  let hash = 2166136261;
+  for (const character of key) hash = Math.imul(hash ^ character.codePointAt(0)!, 16777619) >>> 0;
+  const poses = Object.keys(vialyPoses) as VialyPose[];
+  return poses[hash % poses.length];
+}
+export function cardVialyPose(context: VialyCardContext, status?: string, variantKey?: string): VialyPose {
   if (status === "completed") return "thumbsUp";
   if (["missed", "overdue", "skipped", "cancelled", "paused"].includes(status ?? "")) return "relaxed";
+  if (variantKey && ["library", "draft", "cycle"].includes(context)) return vialyVariantPose(variantKey);
   return cardPoses[context];
 }
 export function cardVialyLabel(label?: string, dense = false) {
