@@ -75,3 +75,9 @@ export function cardVialyLabel(label?: string, dense = false) {
   // At 72px, only short names fit legibly in the measured belly area.
   return !dense && short && short.length <= 4 ? short : undefined;
 }
+
+// Distribute visible protocol cards evenly: each run of ten uses all ten images.
+export function vialyRotatingPose(index: number): VialyPose {
+  const poses = Object.keys(vialyPoses) as VialyPose[];
+  return poses[((index % poses.length) + poses.length) % poses.length];
+}
