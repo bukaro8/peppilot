@@ -40,9 +40,11 @@ const statusStyles = {
 function TodayCard({
   action,
   date,
+  variantIndex,
 }: {
   action: DashboardInjectionAction;
   date: string;
+  variantIndex: number;
 }) {
   const occurrence = encodeURIComponent(action.event.id);
   const href = `/injections/new?occurrence=${occurrence}&date=${date}`;
@@ -50,7 +52,7 @@ function TodayCard({
     <article className="rounded-2xl border bg-background p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <CardVialyRow dense context="injection" status={action.state} label={action.event.peptideName}><h3 className="font-bold">{action.event.peptideName}</h3></CardVialyRow>
+          <CardVialyRow variantIndex={variantIndex} dense context="injection" status={action.state} label={action.event.peptideName}><h3 className="font-bold">{action.event.peptideName}</h3></CardVialyRow>
           <p className="mt-1 text-xs text-muted-foreground">
             {action.event.cycleName}
           </p>
@@ -303,10 +305,11 @@ export function InjectionDashboard({
               </div>
               {actions.todayActions.length ? (
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                  {actions.todayActions.map((action) => (
+                  {actions.todayActions.map((action, index) => (
                     <TodayCard
                       key={action.event.id}
                       action={action}
+                      variantIndex={index}
                       date={date}
                     />
                   ))}
@@ -357,13 +360,13 @@ export function InjectionDashboard({
           </div>
           {recent.length ? (
             <div className="mt-4 grid gap-3 md:grid-cols-2">
-              {recent.map((record) => (
+              {recent.map((record, index) => (
                 <Link
                   key={record.id}
                   href={`/injections/${record.id}`}
                   className="flex items-center justify-between gap-3 rounded-2xl border bg-background p-4 shadow-sm"
                 >
-                  <CardVialy context="injection" status={record.status} dense />
+                  <CardVialy variantIndex={index} context="injection" status={record.status} dense />
                   <div className="min-w-0 flex-1">
                     <p className="font-bold">{record.peptideName}</p>
                     <p className="mt-1 text-xs text-muted-foreground">

@@ -17,6 +17,7 @@ export function CalendarView({ view, selected, dates, items, today, previous, ne
   const router = useRouter();
   const [chosen, setChosen] = useState(selected);
   const touch = useRef<{ x: number; y: number } | null>(null);
+  const mascotPositions = new Map(items.map((item, index) => [item.event.id, index]));
   const grouped = new Map<string, CalendarItem[]>();
   for (const item of items) grouped.set(item.event.date, [...grouped.get(item.event.date) ?? [], item]);
   const mood = calendarVialyState((grouped.get(chosen) ?? []).map(item => item.state), chosen, today);
@@ -30,7 +31,7 @@ export function CalendarView({ view, selected, dates, items, today, previous, ne
     const entries = grouped.get(date) ?? [];
     return <section key={date} id={`agenda-${date}`} className="scroll-mt-64 space-y-2" aria-label={formatCalendarDate(date, { dateStyle: "full" })}>
       <h2 className="flex items-center justify-between gap-2 px-1 text-sm font-semibold"><span>{date === today ? "Today" : date === yesterday ? "Yesterday" : formatCalendarDate(date, { weekday: "long" })}<span className="ml-2 font-normal text-muted-foreground">{formatCalendarDate(date, { day: "numeric", month: "short" })}</span></span><span className="text-xs font-normal text-muted-foreground">{entries.length} scheduled</span></h2>
-      {entries.length ? entries.map(item => <ScheduleEventCard key={item.event.id} item={item} />) : <p className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">No scheduled injections.</p>}
+      {entries.length ? entries.map(item => <ScheduleEventCard key={item.event.id} item={item} variantIndex={mascotPositions.get(item.event.id)} />) : <p className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">No scheduled injections.</p>}
     </section>;
   }
   return <div className="mx-auto max-w-5xl px-3 pb-8 sm:px-6">

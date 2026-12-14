@@ -260,7 +260,7 @@ export default async function InjectionHistoryPage({
             </div>
             {history.records.length ? (
               <div className="mt-4 space-y-3">
-                {history.records.map((record) => (
+                {history.records.map((record, index) => (
                   <Link
                     key={record.id}
                     href={`/injections/${record.id}`}
@@ -268,7 +268,7 @@ export default async function InjectionHistoryPage({
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <CardVialyRow context="injection" status={record.status} label={record.peptideName}><h3 className="font-bold">{record.peptideName}</h3></CardVialyRow>
+                        <CardVialyRow variantIndex={index} context="injection" status={record.status} label={record.peptideName}><h3 className="font-bold">{record.peptideName}</h3></CardVialyRow>
                         <p className="mt-1 text-sm text-muted-foreground">
                           {record.cycleName}
                         </p>
