@@ -137,9 +137,9 @@ Blends should retain their ingredient identities in the data model. **Do not cre
 
 ## 9. Injection body map and site history — high-priority current feature
 
-The map is primarily a **visual reference**. The app should suggest a readable zone name such as **“Zone 1 — Abdomen · Left lower”** rather than requiring users to place a tiny pin.
+The dashboard map navigates to grouped site cards; only selecting an enabled card opens Quick Log. Logging and corrections retain readable site names and the existing shared history.
 
-**Five regions, 14 subzones (confirmed):**
+**Six anatomical regions, 16 subzones; five dashboard groups:**
 
 | Zone | Region | Subzones | Count |
 |---|---|---|---:|
@@ -148,14 +148,16 @@ The map is primarily a **visual reference**. The app should suggest a readable z
 | 3 | Thighs | Left upper, left lower, right upper, right lower (within suitable thigh region) | 4 |
 | 4 | Upper arms | Left, right (back of upper arm) | 2 |
 | 5 | Upper buttocks | Left, right (upper outer) | 2 |
-| | **Total** | | **14** |
+| 6 | Chest (explicit opt-in) | Left, right | 2 |
+| | **Total** | | **16** |
 
 - Use a front/back anatomical illustration with colour-coded visual history: **red = recently used; yellow = used earlier (e.g. two days ago); green = suggested next suitable zone**. The precise time thresholds have not yet been finalised; colours should not be treated as a medical safety guarantee.
 - Each injection log records the **actual zone/subzone used**, the peptide and date/time.
 - The suggestion logic consults **one combined injection-site history across all protocols**, not a separate site history per peptide. This matters when users have multiple injections on the same day.
 - Suggestions should update once an injection is recorded, so another scheduled injection considers the newly used site.
 - Users can disable sites they do not use. Appropriate sites depend on the product/route; the map should not assume every zone is suitable for every injection.
-- **Not yet explicitly decided:** whether the user may manually override the suggested location (recommended), exact colour/time thresholds, or the final selection/confirmation interaction. Do not mark these as confirmed decisions.
+- Chest is disabled until explicitly enabled, including for existing accounts. Dashboard groups are Chest, Abdomen, Flanks, Legs (all four existing thigh sites) and Back & Arms. Map links expand and focus the destination group without selecting a site or recording an injection.
+- Existing volume-based calendar-day cooldowns and manual overrides remain unchanged. Disabled historical sites remain valid for corrections.
 - A sample infographic has been generated to illustrate the proposed region layout; it is a concept, not a final reusable UI asset.
 
 ## 10. Demo / seed data

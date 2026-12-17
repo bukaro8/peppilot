@@ -8,7 +8,7 @@ import {
   type PrivateResourceOperation,
 } from "@/lib/auth/policy";
 import { getPostgresClient } from "@/lib/db";
-import { isInjectionSiteId, type InjectionSiteId } from "@/lib/injection/sites";
+import { optInInjectionSiteIds, isInjectionSiteId, type InjectionSiteId } from "@/lib/injection/sites";
 import {
   addCalendarDays,
   calendarDayDifference,
@@ -253,6 +253,15 @@ async function assertRecordOwnership(
   assertPrivateResourceAccess(actor, rows[0].ownerUserId, operation);
 }
 
+async function assertOptInSiteEnabled(sql: TransactionSql | ReturnType<typeof getPostgresClient>, actor: AuthenticatedActor, siteId: string | null) {
+  if (!siteId || !isInjectionSiteId(siteId) || !optInInjectionSiteIds.includes(siteId)) return;
+  const [preference] = await sql<{ isEnabled: boolean }[]>`
+    select is_enabled as "isEnabled" from member_injection_site_preference
+    where owner_user_id = ${actor.userId} and injection_site_id = ${siteId}
+  `;
+  if (!preference?.isEnabled) throw new InjectionRecordError("Enable this chest site in Settings before recording it.", "invalid");
+}
+
 export async function createInjectionRecord(
   actor: AuthenticatedActor,
   scheduledOccurrenceId: string,
@@ -261,6 +270,7 @@ export async function createInjectionRecord(
   const event = await getScheduledOccurrence(actor, scheduledOccurrenceId);
   const value = normalizeInput(input);
   const sql = getPostgresClient();
+  await assertOptInSiteEnabled(sql, actor, value.injectionSiteId);
   const recordId = crypto.randomUUID();
   try {
     await sql`
@@ -346,6 +356,7 @@ export async function createAsNeededInjectionRecord(
   const recordId = crypto.randomUUID();
   const occurrenceId = `as-needed:${option.scheduleStepId}:${recordId}:${value.actualDate}`;
   const sql = getPostgresClient();
+  await assertOptInSiteEnabled(sql, actor, value.injectionSiteId);
   await sql`
     insert into injection_record (
       id, owner_user_id, cycle_id, scheduled_occurrence_id, schedule_revision_id,
@@ -429,6 +440,7 @@ export async function updateInjectionRecord(
         "Injection record not found.",
         "not_found",
       );
+    if (value.injectionSiteId !== current.injectionSiteId) await assertOptInSiteEnabled(transaction, actor, value.injectionSiteId);
     await transaction`
       insert into injection_record_history (
         id, injection_record_id, previous_status, previous_actual_date,

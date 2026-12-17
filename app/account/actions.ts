@@ -87,6 +87,8 @@ export async function updateInjectionSitePreferencesAction(
   await updateDisabledInjectionSiteIds(actor, disabled);
   revalidatePath("/account");
   revalidatePath("/injections/new");
+  revalidatePath("/injections");
+  revalidatePath("/dashboard");
   return { status: "success", message: "Injection site preferences saved." };
 }
 

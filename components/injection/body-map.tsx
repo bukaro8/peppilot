@@ -8,7 +8,9 @@ import {
   formatInjectionSite,
   injectionSites,
   type InjectionSiteId,
+  siteGroupSectionId,
 } from "@/lib/injection/sites";
+import { mapNavigationRegions, mapRegionGroup, revealSiteGroup } from "@/lib/injection/map-navigation";
 import type { InjectionSiteRotation } from "@/lib/injection/rotation";
 
 export type BodyMapRotation = InjectionSiteRotation & {
@@ -19,6 +21,8 @@ const positions: Record<
   InjectionSiteId,
   { left: string; short: string; top: string }
 > = {
+  chest_left: { left: "42%", short: "6L", top: "23%" },
+  chest_right: { left: "58%", short: "6R", top: "23%" },
   abdomen_left_upper: { left: "42%", short: "1LU", top: "34%" },
   abdomen_left_lower: { left: "42%", short: "1LL", top: "43%" },
   abdomen_right_upper: { left: "58%", short: "1RU", top: "34%" },
@@ -45,6 +49,7 @@ function BodySilhouette({ view }: { view: "front" | "rear" }) {
 
 function MapView({
   onChange,
+  navigation,
   readOnly,
   rotation,
   selected,
@@ -52,11 +57,12 @@ function MapView({
 }: {
   onChange: (site: InjectionSiteId) => void;
   readOnly: boolean;
+  navigation: boolean;
   rotation: BodyMapRotation;
   selected: InjectionSiteId | null;
   view: "front" | "rear";
 }) {
-  const sites = injectionSites.filter((site) => site.view === view && (!rotation.disabledSiteIds.includes(site.id) || (!readOnly && selected === site.id)));
+  const sites = injectionSites.filter((site) => site.view === view && (navigation || !rotation.disabledSiteIds.includes(site.id) || (!readOnly && selected === site.id)));
   return (
     <section
       className={`rounded-2xl border bg-muted/20 ${readOnly ? "p-2 sm:p-4" : "p-4"}`}
@@ -67,6 +73,10 @@ function MapView({
       </h3>
       <div className="relative mx-auto mt-3 w-full max-w-72">
         <BodySilhouette view={view} />
+        {navigation && mapNavigationRegions.filter(region => region.view === view).map(region => {
+          const group = mapRegionGroup(region.siteId);
+          return <a key={region.siteId} href={`#${siteGroupSectionId(group.id)}`} aria-label={`${region.label} — show ${group.label} sites`} title={`Show ${group.label} sites`} onClick={event => { if (revealSiteGroup(group.id)) event.preventDefault(); }} style={{ left: region.left, top: region.top, width: region.width, height: region.height }} className="absolute z-10 block min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-xl hover:ring-2 hover:ring-primary active:ring-2 active:ring-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" />;
+        })}
         {sites.map((site) => {
           const position = positions[site.id];
           const active = selected === site.id;
@@ -123,11 +133,13 @@ function MapView({
 export function BodyMap({
   onChange,
   readOnly = false,
+  navigation = false,
   rotation,
   value,
 }: {
   onChange: (value: InjectionSiteId | null) => void;
   readOnly?: boolean;
+  navigation?: boolean;
   rotation: BodyMapRotation;
   value: InjectionSiteId | null;
 }) {
@@ -162,7 +174,7 @@ export function BodyMap({
       ) : null}
       <div
         className={
-          readOnly
+          readOnly && !navigation
             ? "grid grid-cols-2 gap-2 sm:gap-4"
             : "grid gap-4 sm:grid-cols-2"
         }
@@ -173,6 +185,7 @@ export function BodyMap({
           onChange={onChange}
           rotation={rotation}
           readOnly={readOnly}
+          navigation={navigation}
         />
         <MapView
           view="rear"
@@ -180,6 +193,7 @@ export function BodyMap({
           onChange={onChange}
           rotation={rotation}
           readOnly={readOnly}
+          navigation={navigation}
         />
       </div>
       <div className={`grid grid-cols-2 gap-2 text-xs text-muted-foreground ${readOnly ? "sm:grid-cols-3" : "sm:grid-cols-4"}`}>
@@ -195,7 +209,7 @@ export function BodyMap({
           <span className="size-3 rounded-full bg-green-600" />
           Available
         </span>
-        {!readOnly ? <span className="inline-flex items-center gap-2">
+        {!readOnly || navigation ? <span className="inline-flex items-center gap-2">
           <span className="size-3 rounded-full bg-muted ring-1 ring-border" />
           Disabled
         </span> : null}
@@ -222,7 +236,7 @@ export function BodyMap({
       <p className="text-xs leading-5 text-muted-foreground">
         Your left appears on the left of the screen in both views. The front
         is mirrored. The illustration is a
-        read-only rotation overview; use the site cards to choose a location.
+        {navigation ? "navigation map; tap an area to expand its site group, then choose an enabled site card. Grey regions are disabled sites." : "read-only rotation overview; use the site cards to choose a location."}
       </p>
     </div>
   );

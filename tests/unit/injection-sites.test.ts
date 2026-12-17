@@ -10,10 +10,11 @@ import {
 } from "@/lib/injection/sites";
 
 describe("injection site catalogue", () => {
-  it("defines exactly 14 unique stable subzones across five regions", () => {
-    expect(injectionSites).toHaveLength(14);
-    expect(new Set(injectionSites.map((site) => site.id)).size).toBe(14);
-    expect(new Set(injectionSites.map((site) => site.zone))).toEqual(new Set([1, 2, 3, 4, 5]));
+  it("defines sixteen unique stable subzones across six regions", () => {
+    expect(injectionSites).toHaveLength(16);
+    expect(new Set(injectionSites.map((site) => site.id)).size).toBe(16);
+    expect(new Set(injectionSites.map((site) => site.zone))).toEqual(new Set([1, 2, 3, 4, 5, 6]));
+    expect(injectionSites.filter((site) => site.region === "Chest")).toHaveLength(2);
     expect(injectionSites.filter((site) => site.region === "Abdomen")).toHaveLength(4);
     expect(injectionSites.filter((site) => site.region === "Love handles")).toHaveLength(2);
     expect(injectionSites.filter((site) => site.region === "Thighs")).toHaveLength(4);

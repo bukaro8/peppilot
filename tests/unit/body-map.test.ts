@@ -9,11 +9,13 @@ describe("body-map orientation", () => {
     const rotation = { ...calculateInjectionSiteRotation({ asOfDate: "2026-11-24", candidateSiteIds: [], history: [] }), disabledSiteIds: [] };
     const html = renderToStaticMarkup(createElement(BodyMap, { readOnly: true, rotation, value: null, onChange: () => undefined }));
     const overlay = (name: string) => html.match(new RegExp(`<span[^>]*aria-label="${name}: available"[^>]*>`))?.[0];
+    expect(overlay("Left chest")).toContain("left:42%");
+    expect(overlay("Right chest")).toContain("left:58%");
     expect(overlay("Upper-left abdomen")).toContain("left:42%");
     expect(overlay("Upper-right abdomen")).toContain("left:58%");
     expect(overlay("Left buttock")).toContain("left:43%");
     expect(overlay("Right buttock")).toContain("left:57%");
-    expect(html.match(/role="img"/g)).toHaveLength(14);
+    expect(html.match(/role="img"/g)).toHaveLength(16);
     expect(html).toContain("Front · mirror view");
   });
 });

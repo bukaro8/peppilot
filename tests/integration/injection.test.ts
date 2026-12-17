@@ -142,7 +142,7 @@ describe("private injection records", () => {
     expect(await rotation.getDisabledInjectionSiteIds(owner)).toEqual([
       "abdomen_left_lower", "abdomen_left_upper",
     ]);
-    expect(await rotation.getDisabledInjectionSiteIds(other)).toEqual([]);
+    expect(await rotation.getDisabledInjectionSiteIds(other)).toEqual(["chest_left", "chest_right"]);
     expect((await rotation.getInjectionSiteRotation(owner, "2026-04-02")).suggestedSiteId)
       .toBe("abdomen_right_upper");
 

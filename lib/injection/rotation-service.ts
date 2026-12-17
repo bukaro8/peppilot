@@ -9,6 +9,8 @@ import {
 } from "@/lib/injection/rotation";
 import {
   injectionSites,
+  optInInjectionSiteIds,
+  resolveDisabledInjectionSites,
   isInjectionSiteId,
   type InjectionSiteId,
 } from "@/lib/injection/sites";
@@ -16,13 +18,13 @@ import { parseCalendarDate } from "@/lib/protocol-calendar/service";
 
 export async function getDisabledInjectionSiteIds(actor: AuthenticatedActor) {
   const sql = getPostgresClient();
-  const rows = await sql<{ injectionSiteId: InjectionSiteId }[]>`
-    select injection_site_id as "injectionSiteId"
+  const rows = await sql<{ injectionSiteId: InjectionSiteId; isEnabled: boolean }[]>`
+    select injection_site_id as "injectionSiteId", is_enabled as "isEnabled"
     from member_injection_site_preference
     where owner_user_id = ${actor.userId}
     order by injection_site_id
   `;
-  return rows.map((row) => row.injectionSiteId);
+  return resolveDisabledInjectionSites(rows).sort();
 }
 
 export async function updateDisabledInjectionSiteIds(
@@ -38,10 +40,11 @@ export async function updateDisabledInjectionSiteIds(
     await transaction`
       delete from member_injection_site_preference where owner_user_id = ${actor.userId}
     `;
-    for (const siteId of unique) {
+    // Store explicit opt-ins for chest; legacy absent rows still mean enabled.
+    for (const siteId of [...unique, ...optInInjectionSiteIds.filter(id => !unique.includes(id))]) {
       await transaction`
-        insert into member_injection_site_preference (owner_user_id, injection_site_id)
-        values (${actor.userId}, ${siteId})
+        insert into member_injection_site_preference (owner_user_id, injection_site_id, is_enabled)
+        values (${actor.userId}, ${siteId}, ${!unique.includes(siteId)})
       `;
     }
   });

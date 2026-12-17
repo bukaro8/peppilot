@@ -188,3 +188,5 @@ input:not([type="checkbox"]):not([type="radio"]):focus-visible, select:focus-vis
 
 @keyframes vialy-bounce { 0% { opacity: 0; transform: translateY(4px); } 60% { opacity: 1; transform: translateY(-3px); } 100% { transform: translateY(0); } }
 @media (prefers-reduced-motion: no-preference) { .vialy-bounce { animation: vialy-bounce 700ms ease-out both; } }
+
+.site-group-target { outline: 2px solid var(--primary); outline-offset: 3px; }

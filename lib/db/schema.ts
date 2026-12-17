@@ -575,7 +575,7 @@ export const injectionRecord = pgTable(
         'abdomen_left_upper', 'abdomen_left_lower', 'abdomen_right_upper', 'abdomen_right_lower',
         'love_handle_left', 'love_handle_right',
         'thigh_left_upper', 'thigh_left_lower', 'thigh_right_upper', 'thigh_right_lower',
-        'upper_arm_left', 'upper_arm_right', 'upper_buttock_left', 'upper_buttock_right'
+        'upper_arm_left', 'upper_arm_right', 'upper_buttock_left', 'upper_buttock_right', 'chest_left', 'chest_right'
       )`,
     ),
     check(
@@ -629,6 +629,7 @@ export const memberInjectionSitePreference = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     injectionSiteId: text("injection_site_id").notNull(),
+    isEnabled: boolean("is_enabled").default(false).notNull(),
     disabledAt: timestamp("disabled_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
@@ -640,7 +641,7 @@ export const memberInjectionSitePreference = pgTable(
         'abdomen_left_upper', 'abdomen_left_lower', 'abdomen_right_upper', 'abdomen_right_lower',
         'love_handle_left', 'love_handle_right',
         'thigh_left_upper', 'thigh_left_lower', 'thigh_right_upper', 'thigh_right_lower',
-        'upper_arm_left', 'upper_arm_right', 'upper_buttock_left', 'upper_buttock_right'
+        'upper_arm_left', 'upper_arm_right', 'upper_buttock_left', 'upper_buttock_right', 'chest_left', 'chest_right'
       )`,
     ),
   ],
