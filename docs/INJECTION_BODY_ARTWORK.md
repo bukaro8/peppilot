@@ -8,7 +8,7 @@ Use case: scientific-educational. Asset type: transparent PNG base artwork for P
 
 ## Interactive dashboard regions
 
-The original artwork is unchanged. Chest overlays use mirrored front coordinates (left 42%, right 58%, top 23%). Dashboard region links navigate to Chest, Abdomen, Flanks, Legs or Back & Arms; they never select or log an injection. Neutral disabled overlays remain navigable. Native collapsible groups retain all sixteen sites, with enabled cards only and a Settings link for empty groups. On narrow screens the interactive map stacks front/rear views to retain 44px touch targets. Quick Log/history overviews retain their existing read-only behaviour.
+The original artwork is unchanged. Site markers are measured against each half of the artwork. Group tap targets follow the bounds of their markers. Dashboard region links navigate to Chest, Abdomen, Flanks, Legs or Back & Arms; they never select or log an injection. Neutral disabled overlays remain navigable. Native collapsible groups retain all sixteen sites, with enabled cards only and a Settings link for empty groups. On narrow screens the interactive map stacks front/rear views to retain 44px touch targets. Quick Log/history overviews retain their existing read-only behaviour.
 
 Migration `0021_optional_chest_sites` extends the site checks and adds `is_enabled DEFAULT false` to existing preferences. Legacy rows remain disabled. Missing chest preferences mean disabled; explicit true rows opt in. No historical injections are rewritten. New chest logging requires opt-in, while corrections at a previously recorded chest site remain possible after disabling it.
 

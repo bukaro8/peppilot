@@ -6,37 +6,17 @@ import { Button } from "@/components/ui/button";
 import {
   formatAnatomicalInjectionSite,
   formatInjectionSite,
+  injectionSiteGroupFor,
   injectionSites,
   type InjectionSiteId,
   siteGroupSectionId,
 } from "@/lib/injection/sites";
+import { bodyMapMarkers, boundsStyle } from "@/lib/injection/body-map-layout";
 import { mapNavigationRegions, mapRegionGroup, revealSiteGroup } from "@/lib/injection/map-navigation";
 import type { InjectionSiteRotation } from "@/lib/injection/rotation";
 
 export type BodyMapRotation = InjectionSiteRotation & {
   disabledSiteIds: InjectionSiteId[];
-};
-
-const positions: Record<
-  InjectionSiteId,
-  { left: string; short: string; top: string }
-> = {
-  chest_left: { left: "42%", short: "6L", top: "23%" },
-  chest_right: { left: "58%", short: "6R", top: "23%" },
-  abdomen_left_upper: { left: "42%", short: "1LU", top: "34%" },
-  abdomen_left_lower: { left: "42%", short: "1LL", top: "43%" },
-  abdomen_right_upper: { left: "58%", short: "1RU", top: "34%" },
-  abdomen_right_lower: { left: "58%", short: "1RL", top: "43%" },
-  love_handle_left: { left: "28%", short: "2L", top: "39%" },
-  love_handle_right: { left: "72%", short: "2R", top: "39%" },
-  thigh_left_upper: { left: "42%", short: "3LU", top: "61%" },
-  thigh_left_lower: { left: "42%", short: "3LL", top: "73%" },
-  thigh_right_upper: { left: "58%", short: "3RU", top: "61%" },
-  thigh_right_lower: { left: "58%", short: "3RL", top: "73%" },
-  upper_arm_left: { left: "25%", short: "4L", top: "28%" },
-  upper_arm_right: { left: "75%", short: "4R", top: "28%" },
-  upper_buttock_left: { left: "43%", short: "5L", top: "47%" },
-  upper_buttock_right: { left: "57%", short: "5R", top: "47%" },
 };
 
 function BodySilhouette({ view }: { view: "front" | "rear" }) {
@@ -75,10 +55,10 @@ function MapView({
         <BodySilhouette view={view} />
         {navigation && mapNavigationRegions.filter(region => region.view === view).map(region => {
           const group = mapRegionGroup(region.siteId);
-          return <a key={region.siteId} href={`#${siteGroupSectionId(group.id)}`} aria-label={`${region.label} — show ${group.label} sites`} title={`Show ${group.label} sites`} onClick={event => { if (revealSiteGroup(group.id)) event.preventDefault(); }} style={{ left: region.left, top: region.top, width: region.width, height: region.height }} className="absolute z-10 block min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-xl hover:ring-2 hover:ring-primary active:ring-2 active:ring-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" />;
+          return <a key={region.siteId} href={`#${siteGroupSectionId(group.id)}`} aria-label={`${region.label} — show ${group.label} sites`} title={`Show ${group.label} sites`} onClick={event => { if (revealSiteGroup(group.id)) event.preventDefault(); }} style={boundsStyle(region.bounds)} className="absolute z-10 block min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-xl hover:ring-2 hover:ring-primary active:ring-2 active:ring-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" />;
         })}
         {sites.map((site) => {
-          const position = positions[site.id];
+          const marker = bodyMapMarkers[site.id];
           const active = selected === site.id;
           const disabled = rotation.disabledSiteIds.includes(site.id);
           const label = readOnly
@@ -86,7 +66,7 @@ function MapView({
             : formatInjectionSite(site.id);
           const activity = rotation.activity[site.id];
           const activityClass = disabled
-            ? "border-border bg-muted text-muted-foreground opacity-55"
+            ? "border-slate-300/75 bg-slate-500/75 text-white"
             : activity === "suggested"
               ? "border-background bg-green-600 text-white hover:bg-green-700"
               : activity === "red"
@@ -97,16 +77,30 @@ function MapView({
                     ? "border-background bg-green-600 text-white hover:bg-green-700"
                     : "border-background bg-green-600 text-white hover:bg-green-700";
           if (readOnly) {
-            return (
-              <span
+            const markerLabel = `${label}: ${disabled ? "disabled" : activity === "red" ? "resting" : activity === "yellow" ? "caution" : "available"}`;
+            const markerStyle = `absolute -translate-x-1/2 -translate-y-1/2 rounded-[28%] border shadow-sm ${activityClass} ${active ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`;
+            if (navigation) {
+              const group = injectionSiteGroupFor(site.id);
+              // The exact marker wins if two larger touch areas meet.
+              return <a
                 key={site.id}
-                role="img"
-                aria-label={`${label}: ${disabled ? "disabled" : activity === "red" ? "resting" : activity === "yellow" ? "caution" : "available"}`}
-                title={label}
-                style={{ left: position.left, top: position.top }}
-                className={`pointer-events-none absolute h-[7%] w-[16%] -translate-x-1/2 -translate-y-1/2 rounded-[22%] border shadow-sm ${activityClass} ${active ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
-              />
-            );
+                href={`#${siteGroupSectionId(group.id)}`}
+                tabIndex={-1}
+                aria-label={`${markerLabel} — show ${group.label} sites`}
+                title={markerLabel}
+                onClick={event => { if (revealSiteGroup(group.id)) event.preventDefault(); }}
+                style={boundsStyle(marker)}
+                className={`${markerStyle} z-20 cursor-pointer hover:ring-2 hover:ring-primary active:ring-2 active:ring-primary`}
+              />;
+            }
+            return <span
+              key={site.id}
+              role="img"
+              aria-label={markerLabel}
+              title={label}
+              style={boundsStyle(marker)}
+              className={`pointer-events-none ${markerStyle}`}
+            />;
           }
           return (
             <button
@@ -118,10 +112,10 @@ function MapView({
               disabled={disabled && !active}
               title={`${label}${disabled ? " — disabled" : ""}`}
               onClick={() => onChange(site.id)}
-              style={{ left: position.left, top: position.top }}
+              style={boundsStyle(marker)}
               className={`absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 px-1 text-[10px] font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/40 ${activityClass} ${active ? "z-10 scale-110 ring-4 ring-primary/45" : ""}`}
             >
-              {position.short}
+              {marker.short}
             </button>
           );
         })}
@@ -210,7 +204,7 @@ export function BodyMap({
           Available
         </span>
         {!readOnly || navigation ? <span className="inline-flex items-center gap-2">
-          <span className="size-3 rounded-full bg-muted ring-1 ring-border" />
+          <span className="size-3 rounded-full bg-slate-500/75 ring-1 ring-slate-300/75" />
           Disabled
         </span> : null}
       </div>
