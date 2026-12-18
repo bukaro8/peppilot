@@ -10,9 +10,9 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#f8f7fc",
     theme_color: "#312e81",
     icons: [
-      { src: "/icons/peppilot-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/peppilot-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icons/peppilot-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icons/vialy-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icons/vialy-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icons/vialy-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }
