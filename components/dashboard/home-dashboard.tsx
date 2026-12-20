@@ -5,6 +5,7 @@ import { CardVialy } from "@/components/mascot/card-vialy";
 import { VialyGreeting } from "@/components/mascot/vialy-greeting";
 import { Button } from "@/components/ui/button";
 import type { HomeDashboardData } from "@/lib/dashboard/service";
+import { formatSyringeVolume, type InjectionVolumeDefault } from "@/lib/injection/volume";
 import type { DashboardInjectionAction } from "@/lib/injection/service";
 import { vialyGreetingPeriod } from "@/lib/mascot/vialy";
 import { formatCalendarDate } from "@/lib/protocol-calendar/presentation";
@@ -19,7 +20,7 @@ const statusStyles = {
 } as const;
 const statusIcons = { completed: CheckCircle2, missed: XCircle, overdue: AlertTriangle, pending: CircleDashed, skipped: SkipForward };
 
-function InjectionRow({ action, date, index }: { action: DashboardInjectionAction; date: string; index: number }) {
+function InjectionRow({ action, date, index, volume }: { action: DashboardInjectionAction; date: string; index: number; volume?: InjectionVolumeDefault }) {
   const { event, record, state } = action;
   const Icon = statusIcons[state];
   const resolved = Boolean(record);
@@ -36,6 +37,7 @@ function InjectionRow({ action, date, index }: { action: DashboardInjectionActio
             <span className="font-bold text-primary">{formatDoseAmount(event.doseAmount)} {event.doseUnit}</span>
             <span className="inline-flex items-center gap-1 text-muted-foreground"><Clock3 className="size-3.5" aria-hidden="true" />{event.timeOfDay ?? "Any time"}</span>
           </p>
+          {record?.actualVolumeMl ? <p className="mt-1 text-xs text-muted-foreground">Recorded {formatDoseAmount(record.actualDoseAmount ?? "")} {record.actualDoseUnit} · {formatSyringeVolume(record.actualVolumeMl)}</p> : !record && volume?.volumeMl ? <p className="mt-1 text-xs text-muted-foreground">{formatSyringeVolume(volume.volumeMl)} · {volume.source === "previous" ? "Last recorded volume" : "From saved preparation"}</p> : null}
           <Link href={`/cycles/${event.cycleId}`} className="mt-1.5 block w-fit max-w-full break-words text-xs text-muted-foreground underline-offset-4 hover:underline">{event.cycleName}</Link>
           {state === "overdue" ? <p className="mt-1 text-xs text-muted-foreground">Scheduled {formatCalendarDate(event.date, { day: "numeric", month: "short" })}</p> : null}
         </div>
@@ -54,7 +56,7 @@ function InjectionRow({ action, date, index }: { action: DashboardInjectionActio
 }
 
 export function HomeDashboard({ data, date, timezone }: { data: HomeDashboardData; date: string; timezone: string | null }) {
-  const { actions, activeCycles, upcomingDays } = data;
+  const { actions, activeCycles, upcomingDays, volumeDefaults } = data;
   const completedToday = actions.todayActions.length > 0 && actions.todayActions.every(action => action.state === "completed");
   return (
     <div className="space-y-7 sm:space-y-9">
@@ -62,7 +64,7 @@ export function HomeDashboard({ data, date, timezone }: { data: HomeDashboardDat
         <VialyGreeting timezone={timezone} initialPeriod={vialyGreetingPeriod(new Date(), timezone)} dateLabel={formatCalendarDate(date, { weekday: "long", day: "numeric", month: "long" })} />
         {completedToday ? <p role="status" className="mb-3 mt-2 flex items-center gap-2 text-sm font-semibold text-[color:var(--positive-ink)]"><CheckCircle2 className="size-4" aria-hidden="true" />All today&apos;s injections are completed.</p> : null}
         {actions.todayActions.length ? (
-          <div className="mt-3 grid gap-3 md:grid-cols-2">{actions.todayActions.map((action, index) => <InjectionRow key={action.event.id} action={action} date={date} index={index} />)}</div>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">{actions.todayActions.map((action, index) => <InjectionRow key={action.event.id} action={action} date={date} index={index} volume={volumeDefaults[action.event.id]} />)}</div>
         ) : (
           <div className="mt-3 rounded-2xl border border-dashed bg-background p-5">
             <p className="font-semibold">Nothing scheduled today</p>
@@ -78,7 +80,7 @@ export function HomeDashboard({ data, date, timezone }: { data: HomeDashboardDat
           {actions.overdueActions.length ? <span className="rounded-full status-rest px-2.5 py-1 text-xs font-semibold text-[color:var(--rest-ink)]">{actions.overdueActions.length} overdue</span> : null}
         </div>
         {actions.overdueActions.length ? (
-          <div className="mt-3 grid gap-3 md:grid-cols-2">{actions.overdueActions.map((action, index) => <InjectionRow key={action.event.id} action={action} date={date} index={index} />)}</div>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">{actions.overdueActions.map((action, index) => <InjectionRow key={action.event.id} action={action} date={date} index={index} volume={volumeDefaults[action.event.id]} />)}</div>
         ) : (
           <p className="mt-3 rounded-2xl border bg-background p-4 text-sm text-muted-foreground">{actions.todayActions.some(action => action.state === "pending") ? "No overdue injections. Log today's pending injections above when ready." : "No outstanding injection actions."}</p>
         )}
@@ -97,6 +99,7 @@ export function HomeDashboard({ data, date, timezone }: { data: HomeDashboardDat
                 <Link key={event.id} href={`/calendar/week?date=${event.date}`} className="flex min-h-20 items-center gap-3 rounded-xl p-3 transition hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-sm font-bold">{event.peptideName} <span className="ml-1 whitespace-nowrap font-semibold text-primary">{formatDoseAmount(event.doseAmount)} {event.doseUnit}</span></p>
+                    {volumeDefaults[event.id]?.volumeMl ? <p className="mt-1 text-xs text-muted-foreground">{formatSyringeVolume(volumeDefaults[event.id].volumeMl)} · {volumeDefaults[event.id].source === "previous" ? "Last recorded volume" : "From saved preparation"}</p> : null}
                     <p className="mt-1 text-xs text-muted-foreground">{event.timeOfDay ?? "Any time"}</p>
                     <p className="mt-1 break-words text-xs text-muted-foreground">{event.cycleName}</p>
                   </div>

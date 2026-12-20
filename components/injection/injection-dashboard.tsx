@@ -26,6 +26,7 @@ import type {
 import {
   formatAnatomicalInjectionSite,
 } from "@/lib/injection/sites";
+import { formatSyringeVolume, type InjectionVolumeDefault } from "@/lib/injection/volume";
 import { formatDoseAmount } from "@/lib/protocol-template/presentation";
 
 const statusStyles = {
@@ -40,10 +41,12 @@ function TodayCard({
   action,
   date,
   variantIndex,
+  volume,
 }: {
   action: DashboardInjectionAction;
   date: string;
   variantIndex: number;
+  volume?: InjectionVolumeDefault;
 }) {
   const occurrence = encodeURIComponent(action.event.id);
   const href = `/injections/new?occurrence=${occurrence}&date=${date}`;
@@ -68,6 +71,7 @@ function TodayCard({
           {action.event.timeOfDay ?? "Any time"}
         </span>
       </p>
+      {action.record?.actualVolumeMl ? <p className="mt-1 text-xs text-muted-foreground">Recorded {formatDoseAmount(action.record.actualDoseAmount ?? "")} {action.record.actualDoseUnit} · {formatSyringeVolume(action.record.actualVolumeMl)}</p> : !action.record && volume?.volumeMl ? <p className="mt-1 text-xs text-muted-foreground">{formatSyringeVolume(volume.volumeMl)} · {volume.source === "previous" ? "Last recorded volume" : "From saved preparation"}</p> : null}
       {action.record ? (
         <Button className="mt-4 w-full" variant="outline" asChild>
           <Link href={`/injections/${action.record.id}`}>View record</Link>
@@ -100,6 +104,7 @@ export function InjectionDashboard({
   recent,
   recorded,
   rotation,
+  volumeDefaults = {},
 }: {
   actions: Awaited<
     ReturnType<
@@ -109,6 +114,7 @@ export function InjectionDashboard({
   date: string;
   recent: InjectionRecordRow[];
   recorded?: string;
+  volumeDefaults?: Record<string, InjectionVolumeDefault>;
   rotation: BodyMapRotation;
 }) {
   return (
@@ -239,6 +245,7 @@ export function InjectionDashboard({
                       action={action}
                       variantIndex={index}
                       date={date}
+                      volume={volumeDefaults[action.event.id]}
                     />
                   ))}
                 </div>
@@ -296,6 +303,7 @@ export function InjectionDashboard({
                   <CardVialy variantIndex={index} context="injection" status={record.status} dense />
                   <div className="min-w-0 flex-1">
                     <p className="font-bold">{record.peptideName}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{formatDoseAmount(record.actualDoseAmount ?? "")} {record.actualDoseUnit}{formatSyringeVolume(record.actualVolumeMl) ? ` · ${formatSyringeVolume(record.actualVolumeMl)}` : ""}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {record.injectionSiteId
                         ? formatAnatomicalInjectionSite(record.injectionSiteId)

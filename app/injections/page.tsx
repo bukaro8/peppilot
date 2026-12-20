@@ -14,6 +14,7 @@ import { requireActor } from "@/lib/auth/session";
 import {
   getDashboardInjectionActions,
   getInjectionHistory,
+  getInjectionVolumeDefaults,
   getInjectionHistoryFilterOptions,
   type InjectionHistoryFilters,
   type InjectionStatus,
@@ -24,6 +25,7 @@ import {
   injectionSites,
   isInjectionSiteId,
 } from "@/lib/injection/sites";
+import { formatSyringeVolume } from "@/lib/injection/volume";
 import { formatDoseAmount } from "@/lib/protocol-template/presentation";
 import { parseCalendarDate } from "@/lib/protocol-calendar/service";
 
@@ -67,6 +69,7 @@ export default async function InjectionHistoryPage({
       getInjectionSiteRotation(actor, date),
       getInjectionHistory(actor, { pageSize: 6, status: "completed" }),
     ]);
+    const volumeDefaults = await getInjectionVolumeDefaults(actor, actions.todayActions.map(action => action.event));
     return (
       <>
         {!one(query.date) ? <LocalDateRedirect path="/injections" /> : null}
@@ -74,6 +77,7 @@ export default async function InjectionHistoryPage({
         {one(query.recorded) && <VialyMilestone userId={actor.userId} completedCount={recentResult.total} />}
         <InjectionDashboard
           actions={actions}
+          volumeDefaults={volumeDefaults}
           date={date}
           recent={recentResult.records}
           recorded={one(query.recorded)}
@@ -291,7 +295,7 @@ export default async function InjectionHistoryPage({
                       <p>
                         <span className="text-muted-foreground">Actual:</span>{" "}
                         {record.status === "completed"
-                          ? `${formatDoseAmount(record.actualDoseAmount ?? "")} ${record.actualDoseUnit} · ${record.actualDate} ${record.actualTime}`
+                          ? `${formatDoseAmount(record.actualDoseAmount ?? "")} ${record.actualDoseUnit}${formatSyringeVolume(record.actualVolumeMl) ? ` · ${formatSyringeVolume(record.actualVolumeMl)}` : ""} · ${record.actualDate} ${record.actualTime}`
                           : "No administered dose"}
                       </p>
                     </div>

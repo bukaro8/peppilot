@@ -24,6 +24,11 @@ export function revealSiteGroup(groupId: InjectionSiteGroupId) {
   const section = document.getElementById(siteGroupSectionId(groupId));
   if (!section) return false;
   if (section instanceof HTMLDetailsElement) section.open = true;
+  let parent = section.parentElement;
+  while (parent) {
+    if (parent instanceof HTMLDetailsElement) parent.open = true;
+    parent = parent.parentElement;
+  }
   section.querySelector("summary")?.focus({ preventScroll: true });
   section.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
   clearTimeout(timers.get(section));

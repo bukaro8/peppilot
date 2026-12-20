@@ -29,6 +29,19 @@ describe("Quick Log from Home", () => {
     expect(html).toContain("GLOW independent cycle");
   });
 
+  it("prefills a known cycle volume and retains the shared map and grouped cards", () => {
+    const html = renderToStaticMarkup(createElement(QuickInjectionForm, {
+      dashboardDate: "2026-12-20", initialOccurrenceId: option.id, initialSiteId: "abdomen_left_upper",
+      options: [option], rotation, volumeDefaults: { [option.id]: { volumeMl: "0.1", source: "previous", doseChanged: false } },
+    }));
+    expect(html).toContain('name="syringeUnits" value="10"');
+    expect(html).toContain("Same as last injection");
+    expect(html).toContain('href="#injection-group-chest"');
+    expect(html).toContain('id="injection-group-back-arms"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).not.toContain("/injections/new?site=");
+  });
+
   it("revalidates Home after the server saves and returns there only for the explicit Home context", async () => {
     const form = new FormData();
     form.set("occurrenceId", option.id);
@@ -40,6 +53,22 @@ describe("Quick Log from Home", () => {
     expect(mocks.revalidate).toHaveBeenCalledWith("/dashboard");
     form.set("returnTo", "https://attacker.example");
     await expect(createQuickInjectionRecordAction({ status: "idle" }, form)).rejects.toThrow("Redirect /injections?date=2026-12-20&recorded=GLOW#site-dashboard");
+  });
+
+  it("stores U-100 volume in mL while keeping medication IU separate", async () => {
+    const form = new FormData();
+    form.set("occurrenceId", option.id);
+    form.set("volumeUnit", "u100");
+    form.set("syringeUnits", "10");
+    form.set("actualDoseUnit", "IU");
+    form.set("actualDoseAmount", "400");
+    await expect(createQuickInjectionRecordAction({ status: "idle" }, form)).rejects.toThrow("Redirect");
+    expect(mocks.create).toHaveBeenLastCalledWith(expect.any(Object), option.id,
+      expect.objectContaining({ actualVolumeMl: "0.1", actualDoseUnit: "IU", actualDoseAmount: "400" }));
+    form.set("syringeUnits", "10.001");
+    mocks.create.mockClear();
+    expect(await createQuickInjectionRecordAction({ status: "idle" }, form)).toMatchObject({ status: "error" });
+    expect(mocks.create).not.toHaveBeenCalled();
   });
 
   it("returns a saved skipped status to Home and gives no success on failure", async () => {

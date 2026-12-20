@@ -18,12 +18,14 @@ import {
 } from "@/app/injections/actions";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
+import { InjectionSiteGroups } from "@/components/injection/site-groups";
+import { SyringeVolumeField, enteredVolumeMl, type SyringeVolumeEntry } from "@/components/injection/syringe-volume-field";
+import { formatSyringeVolume, mlToSyringeUnits, sameMedicationDose, type InjectionVolumeDefault } from "@/lib/injection/volume";
 import { BodyMap } from "@/components/injection/body-map";
 import type { BodyMapRotation } from "@/components/injection/body-map";
 import type { ScheduledProtocolEvent } from "@/lib/protocol-calendar/service";
 import {
   formatAnatomicalInjectionSite,
-  injectionSitesForDisplay as injectionSites,
   type InjectionSiteId,
 } from "@/lib/injection/sites";
 import { formatDoseAmount } from "@/lib/protocol-template/presentation";
@@ -58,9 +60,11 @@ export function QuickInjectionForm({
   options,
   rotation,
   returnTo,
+  volumeDefaults = {},
 }: {
   dashboardDate: string;
   returnTo?: "dashboard";
+  volumeDefaults?: Record<string, InjectionVolumeDefault>;
   initialOccurrenceId: string | null;
   initialSiteId: InjectionSiteId | null;
   options: Option[];
@@ -85,11 +89,26 @@ export function QuickInjectionForm({
   const [actualTime, setActualTime] = useState(() => localNow().time);
   const [acknowledged, setAcknowledged] = useState(false);
   const [changingSite, setChangingSite] = useState(!enabledInitialSite);
+  const initialVolume = initialOption ? volumeDefaults[initialOption.id]?.volumeMl : null;
+  const [volumeEntry, setVolumeEntry] = useState<SyringeVolumeEntry>(() => ({
+    unit: "u100", amount: initialVolume ? mlToSyringeUnits(initialVolume) : "",
+  }));
+  const volumeHint = selectedOption ? volumeDefaults[selectedOption.id] : undefined;
+  const doseMatches = Boolean(selectedOption && sameMedicationDose(actualDose, actualUnit, selectedOption.doseAmount, selectedOption.doseUnit));
+  const volumeMl = enteredVolumeMl(volumeEntry);
+  const sameVolume = Boolean(volumeHint?.volumeMl && volumeMl && mlToSyringeUnits(volumeHint.volumeMl) === mlToSyringeUnits(volumeMl));
+  function editDose(amount: string, unit: string) {
+    setActualDose(amount);
+    setActualUnit(unit);
+    setVolumeEntry({ unit: "u100", amount: "" });
+  }
 
   function chooseProtocol(option: Option) {
     setOccurrenceId(option.id);
     setActualDose(option.doseAmount);
     setActualUnit(option.doseUnit);
+    const volumeMl = volumeDefaults[option.id]?.volumeMl;
+    setVolumeEntry({ unit: "u100", amount: volumeMl ? mlToSyringeUnits(volumeMl) : "" });
   }
   function chooseSite(value: InjectionSiteId) {
     setSiteId(value);
@@ -100,9 +119,6 @@ export function QuickInjectionForm({
   const selectedState = siteId ? siteState(rotation, siteId) : null;
   const requiresAcknowledgement =
     selectedState === "yellow" || selectedState === "red";
-  const enabledSites = injectionSites
-    .filter((site) => !rotation.disabledSiteIds.includes(site.id))
-    ;
 
   return (
     <form action={formAction} className="space-y-6" aria-busy={pending}><datalist id="dose-unit-options"><option value="mg" /><option value="mcg" /><option value="IU" /></datalist>
@@ -148,9 +164,6 @@ export function QuickInjectionForm({
           </span>
         </div>
       ) : null}
-      {siteId ? <button type="button" className="text-sm font-semibold text-primary underline" onClick={() => setChangingSite(!changingSite)}>{changingSite ? "Keep selected site" : "Change site"}</button> : null}
-      <BodyMap readOnly rotation={rotation} value={siteId} onChange={() => undefined} />
-
       <section aria-labelledby="quick-protocol-heading">
         <div className="flex items-center gap-3">
           <span className="flex size-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
@@ -205,52 +218,14 @@ export function QuickInjectionForm({
         ) : null}
       </section>
 
-      {changingSite ? <section aria-labelledby="quick-site-heading">
-        <div className="flex items-center gap-3">
-          <span className="flex size-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-            2
-          </span>
-          <div>
-            <h2 id="quick-site-heading" className="font-bold">
-              Choose injection site
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Sites stay in anatomical order.
-            </p>
-          </div>
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {enabledSites.map((site) => {
-            const status = siteState(rotation, site.id);
-            const selected = siteId === site.id;
-            return (
-              <button
-                key={site.id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => chooseSite(site.id)}
-                className={`flex min-h-16 items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 ${siteStyles[status]} ${selected ? "ring-2 ring-primary ring-offset-2" : ""}`}
-              >
-                <div>
-                  <p className="text-sm font-bold">
-                    {formatAnatomicalInjectionSite(site.id)}
-                  </p>
-                  <p className="mt-0.5 text-xs capitalize">
-                    {status === "green"
-                      ? "Available"
-                      : status === "yellow"
-                        ? "Caution"
-                        : "Resting"}
-                  </p>
-                </div>
-                <span
-                  className={`size-3 shrink-0 rounded-full ${status === "green" ? "bg-emerald-500" : status === "yellow" ? "bg-amber-400" : "bg-rose-500"}`}
-                />
-              </button>
-            );
-          })}
-        </div>
-      </section> : null}
+      <section aria-labelledby="quick-site-heading" className="space-y-4">
+        <div><h2 id="quick-site-heading" className="font-bold">Choose injection site</h2><p className="mt-1 text-xs text-muted-foreground">Tap a body area to expand its site cards.</p></div>
+        <BodyMap readOnly navigation rotation={rotation} value={siteId} onChange={() => undefined} />
+        <details open={changingSite} onToggle={event => setChangingSite(event.currentTarget.open)} className="rounded-2xl border p-3">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{siteId ? "Change site" : "Enabled injection sites"}</summary>
+          <InjectionSiteGroups date={dashboardDate} rotation={rotation} selectedSiteId={siteId} onSelect={chooseSite} />
+        </details>
+      </section>
 
       {siteId && requiresAcknowledgement ? (
         <div
@@ -290,6 +265,7 @@ export function QuickInjectionForm({
               <p className="mt-1 text-sm text-muted-foreground">
                 {formatDoseAmount(selectedOption.doseAmount)}{" "}
                 {selectedOption.doseUnit}
+                {volumeMl ? ` · ${formatSyringeVolume(volumeMl)}` : ""}
                 {siteId
                   ? ` · ${formatAnatomicalInjectionSite(siteId)}`
                   : " · Choose a site"}
@@ -300,11 +276,10 @@ export function QuickInjectionForm({
         </div>
       ) : null}
 
-      <label className="block space-y-2 rounded-2xl border bg-background p-4">
-        <span className="text-sm font-semibold">Injection volume <span className="font-normal text-muted-foreground">(mL, optional)</span></span>
-        <input aria-label="Injection volume (mL)" name="actualVolumeMl" type="number" inputMode="decimal" min="0.0001" step="0.0001" className="h-11 w-full rounded-xl border bg-background px-3" />
-        <p className="text-xs leading-5 text-muted-foreground">Record the liquid volume to use the correct rotation timing. At 0.8 mL or less, or if left blank: red on the injection date, amber the next day, then green. Enter a volume above 0.8 mL to use two red calendar days, then amber, then green.</p>
-      </label>
+      <SyringeVolumeField value={volumeEntry} onChange={setVolumeEntry}
+        previous={doseMatches && sameVolume && volumeHint?.source === "previous"}
+        preparation={doseMatches && sameVolume && volumeHint?.source === "preparation"}
+        doseChanged={Boolean(volumeHint?.doseChanged || (selectedOption && !doseMatches))} />
       <details className="rounded-2xl border bg-background">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 font-semibold">
           Edit details <ChevronDown className="size-4" />
@@ -317,7 +292,7 @@ export function QuickInjectionForm({
               required
               inputMode="decimal"
               value={actualDose}
-              onChange={(event) => setActualDose(event.target.value)}
+              onChange={(event) => editDose(event.target.value, actualUnit)}
               className="h-11 w-full rounded-xl border bg-background px-3"
             />
           </label>
@@ -328,7 +303,7 @@ export function QuickInjectionForm({
               required
               maxLength={20}
               value={actualUnit}
-              onChange={(event) => setActualUnit(event.target.value)}
+              onChange={(event) => editDose(actualDose, event.target.value)}
               className="h-11 w-full rounded-xl border bg-background px-3"
             />
           </label>

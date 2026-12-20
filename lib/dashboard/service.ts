@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { AuthenticatedActor } from "@/lib/auth/policy";
-import { getDashboardInjectionActions } from "@/lib/injection/service";
+import { getDashboardInjectionActions, getInjectionVolumeDefaults } from "@/lib/injection/service";
 import { validTimezone } from "@/lib/profile/timezone";
 import { groupEventsByDate } from "@/lib/protocol-calendar/presentation";
 import { addCalendarDays, getScheduledEvents, parseCalendarDate } from "@/lib/protocol-calendar/service";
@@ -28,8 +28,10 @@ export async function getHomeDashboard(actor: AuthenticatedActor, date: string) 
     getProtocolCycles(actor),
     getScheduledEvents(actor, addCalendarDays(date, 1), addCalendarDays(date, 7)),
   ]);
+  const volumeDefaults = await getInjectionVolumeDefaults(actor, [...actions.todayActions.map(action => action.event), ...upcoming]);
   return {
     actions,
+    volumeDefaults,
     activeCycles: cycles.filter(cycle => cycle.status === "active" || cycle.status === "paused"),
     upcomingDays: [...groupEventsByDate(upcoming)].map(([date, events]) => ({ date, events })),
   };

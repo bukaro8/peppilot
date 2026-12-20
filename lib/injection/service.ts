@@ -7,6 +7,7 @@ import {
   type AuthenticatedActor,
   type PrivateResourceOperation,
 } from "@/lib/auth/policy";
+import { injectionVolumeDefault, type InjectionVolumeDefault } from "@/lib/injection/volume";
 import { getPostgresClient } from "@/lib/db";
 import { optInInjectionSiteIds, isInjectionSiteId, type InjectionSiteId } from "@/lib/injection/sites";
 import {
@@ -827,4 +828,43 @@ export async function getCycleAdherence(
   }
   const records = await getInjectionRecordsForCycle(actor, cycleId);
   return calculateAdherence(events, records, asOfDate, asOfTime);
+}
+
+
+/** Read volume suggestions only from the signed-in member's own cycles. */
+export async function getInjectionVolumeDefaults(actor: AuthenticatedActor, events: ScheduledProtocolEvent[]) {
+  const defaults: Record<string, InjectionVolumeDefault> = {};
+  const cycleIds = [...new Set(events.map(event => event.cycleId))];
+  if (!cycleIds.length) return defaults;
+  const sql = getPostgresClient();
+  const [previous, cycles] = await Promise.all([
+    sql<InjectionRecordRow[]>`
+      select distinct on (record.cycle_id) ${sql.unsafe(recordSelection())}
+      from injection_record record
+      join protocol_cycle cycle on cycle.id = record.cycle_id
+      join catalogue_entry catalogue on catalogue.id = record.catalogue_entry_id
+      where record.owner_user_id = ${actor.userId} and cycle.owner_user_id = ${actor.userId}
+        and record.cycle_id in ${sql(cycleIds)}
+        and record.status = 'completed' and record.actual_volume_ml is not null
+      order by record.cycle_id, record.actual_date desc, record.actual_time desc, record.created_at desc, record.id
+    `,
+    sql<{ id: string; preparation: { concentrationMgPerMl?: string } | null; compoundCount: number }[]>`
+      select cycle.id, cycle.preparation,
+        (select count(distinct entry.catalogue_entry_id)::int
+         from protocol_cycle_schedule_revision revision
+         join protocol_cycle_schedule_entry entry on entry.revision_id = revision.id
+         where revision.cycle_id = cycle.id) as "compoundCount"
+      from protocol_cycle cycle
+      where cycle.owner_user_id = ${actor.userId} and cycle.id in ${sql(cycleIds)}
+    `,
+  ]);
+  const lastByCycle = new Map(previous.map(record => [record.cycleId, record]));
+  const ownedCycles = new Map(cycles.map(cycle => [cycle.id, cycle]));
+  for (const event of events) {
+    const cycle = ownedCycles.get(event.cycleId);
+    if (!cycle) continue;
+    defaults[event.id] = injectionVolumeDefault(event, lastByCycle.get(event.cycleId),
+      cycle.compoundCount === 1 ? cycle.preparation?.concentrationMgPerMl : null);
+  }
+  return defaults;
 }

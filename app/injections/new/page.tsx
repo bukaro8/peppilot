@@ -13,6 +13,7 @@ import { requireActor } from "@/lib/auth/session";
 import { getInjectionSiteRotation } from "@/lib/injection/rotation-service";
 import {
   getDashboardInjectionActions,
+  getInjectionVolumeDefaults,
   getInjectionRecordForOccurrence,
   getScheduledOccurrence,
   InjectionRecordError,
@@ -83,7 +84,7 @@ export default async function NewInjectionPage({
     !options.some((option) => option.id === selectedEvent.id)
   )
     options.unshift(selectedEvent);
-  const rotation = await getInjectionSiteRotation(actor, date);
+  const [rotation, volumeDefaults] = await Promise.all([getInjectionSiteRotation(actor, date), getInjectionVolumeDefaults(actor, options)]);
 
   if (query.status === "skipped" || query.status === "missed") {
     if (!selectedEvent || !occurrenceId) notFound();
@@ -164,6 +165,7 @@ export default async function NewInjectionPage({
             <QuickInjectionForm
               dashboardDate={date}
               returnTo={returnTo}
+              volumeDefaults={volumeDefaults}
               initialOccurrenceId={occurrenceId}
               initialSiteId={initialSiteId}
               options={options}

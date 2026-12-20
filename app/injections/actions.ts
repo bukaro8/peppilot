@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { syringeUnitsToMl, mlToSyringeUnits } from "@/lib/injection/volume";
 import { requireActor } from "@/lib/auth/session";
 import {
   createInjectionRecord,
@@ -19,12 +20,23 @@ export type InjectionActionState = {
 };
 
 function inputFromForm(formData: FormData): InjectionRecordInput {
+  let actualVolumeMl = String(formData.get("actualVolumeMl") ?? "").trim();
+  try {
+    if (formData.get("volumeUnit") === "u100") {
+      const units = String(formData.get("syringeUnits") ?? "").trim();
+      actualVolumeMl = units ? syringeUnitsToMl(units) : "";
+    } else if (formData.get("volumeUnit") === "ml" && actualVolumeMl) {
+      mlToSyringeUnits(actualVolumeMl);
+    }
+  } catch (error) {
+    throw new InjectionRecordError(error instanceof Error ? error.message : "Enter a valid injection volume.", "invalid");
+  }
   return {
     actualDate: String(formData.get("actualDate") ?? ""),
     actualDoseAmount: String(formData.get("actualDoseAmount") ?? ""),
     actualDoseUnit: String(formData.get("actualDoseUnit") ?? ""),
     actualTime: String(formData.get("actualTime") ?? ""),
-    actualVolumeMl: String(formData.get("actualVolumeMl") ?? ""),
+    actualVolumeMl,
     injectionSiteId: String(
       formData.get("injectionSiteId") ?? "",
     ) as InjectionRecordInput["injectionSiteId"],

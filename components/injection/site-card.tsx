@@ -39,20 +39,21 @@ export function SiteCard({
   date,
   rotation,
   siteId,
+  selected = false,
+  onSelect,
 }: {
   date: string;
   rotation: BodyMapRotation;
   siteId: InjectionSiteId;
+  selected?: boolean;
+  onSelect?: (siteId: InjectionSiteId) => void;
 }) {
   const state = availability(rotation, siteId);
   const details = groupDetails[state];
   const lastUsed = rotation.lastUsed[siteId];
   const lastLabel = lastUsed ? `${rotation.lastCompound[siteId] ?? "Injection"} — ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${lastUsed}T12:00:00Z`))}` : "Not used yet";
-  return (
-    <Link
-      href={`/injections/new?site=${siteId}&date=${date}`}
-      className={`group flex min-h-24 min-w-0 flex-col justify-between rounded-2xl border p-3 shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 ${details.card}`}
-    >
+  const className = `group flex min-h-24 min-w-0 flex-col justify-between rounded-2xl border p-3 text-left shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 ${details.card} ${selected ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`;
+  const content = <>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h4 className="text-sm font-bold text-foreground">
@@ -69,7 +70,9 @@ export function SiteCard({
       <p className="mt-3 text-xs text-muted-foreground">
         {lastLabel}
       </p>
-    </Link>
-  );
+  </>;
+  return onSelect
+    ? <button type="button" aria-pressed={selected} onClick={() => onSelect(siteId)} className={className}>{content}</button>
+    : <Link href={`/injections/new?site=${siteId}&date=${date}`} className={className}>{content}</Link>;
 }
 

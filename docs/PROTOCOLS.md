@@ -58,6 +58,12 @@ Map colours describe history only: red means used on the reference date, yellow 
 
 Route/product eligibility, clinical spacing thresholds, and whether members need a separate override reason remain unresolved product decisions. Until approved, the application treats enabled subzones as member preferences, permits a manual site choice, and presents colour/suggestion output only as a history reference.
 
+### Quick Log volume and site selection
+
+Quick Log and Injection Sites share the interactive anatomical map and five grouped, two-column site grids. A site card opens Quick Log from Injection Sites and selects within the form in Quick Log.
+
+Quick Log accepts optional U-100 syringe volume (100 units = 1 mL), with mL entry under Advanced. Storage remains in mL. The latest known cycle volume is suggested only when the compound, schedule revision, scheduled dose and recorded dose match. Dose edits clear the prefill. A single-compound cycle's saved mass concentration can supply a first volume for compatible mg/mcg doses. Scheduled cards identify suggested volumes separately from recorded values. Medication IU remains a separate dose unit.
+
 ### Daily actions
 
 Home shows today's injections first, followed by overdue actions, the next seven days grouped by date, and compact active/paused cycle summaries. It uses the saved account timezone, falling back to the existing browser-local date redirect when unset. Home's Log injection action opens the existing Quick Log with the exact occurrence and scheduled dose selected; a successful save refreshes and returns to Home.

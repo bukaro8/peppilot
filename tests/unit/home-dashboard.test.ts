@@ -17,7 +17,7 @@ function action(id: string, state: DashboardInjectionAction["state"] = "pending"
   };
 }
 function data(today = [action("first"), action("second", "completed")]): HomeDashboardData {
-  return { actions: { todayActions: today, overdueActions: [action("late", "overdue")], hasPendingActions: true, pendingCount: 2 }, activeCycles: [], upcomingDays: [{ date: "2026-12-21", events: [{ ...action("upcoming").event, date: "2026-12-21", doseUnit: "IU", doseAmount: "400.5" }] }] };
+  return { volumeDefaults: {}, actions: { todayActions: today, overdueActions: [action("late", "overdue")], hasPendingActions: true, pendingCount: 2 }, activeCycles: [], upcomingDays: [{ date: "2026-12-21", events: [{ ...action("upcoming").event, date: "2026-12-21", doseUnit: "IU", doseAmount: "400.5" }] }] };
 }
 function render(value: HomeDashboardData) {
   return renderToStaticMarkup(createElement(HomeDashboard, { data: value, date: "2026-12-20", timezone: "Europe/London" }));
@@ -55,7 +55,7 @@ describe("Home dashboard", () => {
   });
 
   it("renders useful empty states and links without inventing actions", () => {
-    const html = render({ actions: { todayActions: [], overdueActions: [], pendingCount: 0, hasPendingActions: false }, activeCycles: [], upcomingDays: [] });
+    const html = render({ volumeDefaults: {}, actions: { todayActions: [], overdueActions: [], pendingCount: 0, hasPendingActions: false }, activeCycles: [], upcomingDays: [] });
     expect(html).toContain("Nothing scheduled today");
     expect(html).toContain("No outstanding injection actions");
     expect(html).toContain("No injections scheduled in the next seven days");
