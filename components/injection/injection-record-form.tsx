@@ -26,11 +26,13 @@ export function InjectionRecordForm({
   initial,
   rotation,
   submitLabel,
+  returnToDashboardDate,
 }: {
   action: (state: InjectionActionState, formData: FormData) => Promise<InjectionActionState>;
   initial: InitialValues;
   rotation: BodyMapRotation;
   submitLabel: string;
+  returnToDashboardDate?: string;
 }) {
   const [state, formAction, pending] = useActionState(
     action,
@@ -44,6 +46,7 @@ export function InjectionRecordForm({
 
   return (
     <form action={formAction} className="space-y-6" aria-busy={pending}><datalist id="dose-unit-options"><option value="mg" /><option value="mcg" /><option value="IU" /></datalist>
+      {returnToDashboardDate ? <><input type="hidden" name="returnTo" value="dashboard" /><input type="hidden" name="dashboardDate" value={returnToDashboardDate} /></> : null}
       <fieldset disabled={pending} className="space-y-6">
         <legend className="sr-only">Injection record</legend>
         <div className="space-y-2">

@@ -76,6 +76,9 @@ export async function createInjectionRecordAction(
     revalidatePath("/calendar/week");
     revalidatePath("/calendar/month");
     revalidatePath("/injections");
+    if (formData.get("returnTo") === "dashboard") {
+      redirect(`/dashboard?date=${encodeURIComponent(String(formData.get("dashboardDate") ?? ""))}`);
+    }
     redirect(`/injections/${result.recordId}?created=1`);
   } catch (error) {
     return actionError(error);
@@ -100,6 +103,9 @@ export async function createQuickInjectionRecordAction(
     revalidatePath("/calendar/week");
     revalidatePath("/calendar/month");
     revalidatePath("/injections");
+    if (formData.get("returnTo") === "dashboard") {
+      redirect(`/dashboard?date=${encodeURIComponent(dashboardDate)}&recorded=${encodeURIComponent(peptideName)}`);
+    }
     redirect(
       `/injections?date=${encodeURIComponent(dashboardDate)}&recorded=${encodeURIComponent(peptideName)}#site-dashboard`,
     );

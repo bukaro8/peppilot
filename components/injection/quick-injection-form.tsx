@@ -57,8 +57,10 @@ export function QuickInjectionForm({
   initialSiteId,
   options,
   rotation,
+  returnTo,
 }: {
   dashboardDate: string;
+  returnTo?: "dashboard";
   initialOccurrenceId: string | null;
   initialSiteId: InjectionSiteId | null;
   options: Option[];
@@ -79,7 +81,7 @@ export function QuickInjectionForm({
   const [siteId, setSiteId] = useState<InjectionSiteId | null>(enabledInitialSite);
   const [actualDose, setActualDose] = useState(initialOption?.doseAmount ?? "");
   const [actualUnit, setActualUnit] = useState(initialOption?.doseUnit ?? "mg");
-  const [actualDate, setActualDate] = useState(() => localNow().date || dashboardDate);
+  const [actualDate, setActualDate] = useState(() => returnTo === "dashboard" ? dashboardDate : localNow().date || dashboardDate);
   const [actualTime, setActualTime] = useState(() => localNow().time);
   const [acknowledged, setAcknowledged] = useState(false);
   const [changingSite, setChangingSite] = useState(!enabledInitialSite);
@@ -111,6 +113,7 @@ export function QuickInjectionForm({
         value={selectedOption?.peptideName ?? "Injection"}
       />
       <input type="hidden" name="dashboardDate" value={dashboardDate} />
+      {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
       <input type="hidden" name="status" value="completed" />
       <input type="hidden" name="injectionSiteId" value={siteId ?? ""} />
 

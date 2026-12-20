@@ -28,6 +28,7 @@ type Search = {
   occurrence?: string;
   site?: string;
   status?: string;
+  returnTo?: string;
 };
 
 export default async function NewInjectionPage({
@@ -42,6 +43,7 @@ export default async function NewInjectionPage({
     if (query.occurrence) params.set("occurrence", query.occurrence);
     if (query.site) params.set("site", query.site);
     if (query.status) params.set("status", query.status);
+    if (query.returnTo === "dashboard") params.set("returnTo", "dashboard");
     return <LocalDateRedirect path={`/injections/new?${params.toString()}`} />;
   }
   const fallback = new Date().toISOString().slice(0, 10);
@@ -51,6 +53,9 @@ export default async function NewInjectionPage({
   } catch {
     date = fallback;
   }
+  const returnTo = query.returnTo === "dashboard" ? "dashboard" : undefined;
+  const backHref = returnTo ? `/dashboard?date=${date}` : `/injections?date=${date}#site-dashboard`;
+  const backLabel = returnTo ? "Back to Home" : "Back to injection sites";
   const initialSiteId =
     query.site && isInjectionSiteId(query.site) ? query.site : null;
   const occurrenceId = query.occurrence ?? null;
@@ -88,9 +93,9 @@ export default async function NewInjectionPage({
         <CalendarHeader />
         <section className="mx-auto w-full max-w-3xl px-4 pb-16 pt-5 sm:px-8 sm:pt-8">
           <Button variant="ghost" size="sm" asChild>
-            <Link href={`/injections?date=${date}`}>
+            <Link href={backHref}>
               <ArrowLeft className="size-4" />
-              Back to injection sites
+              {backLabel}
             </Link>
           </Button>
           <div className="mt-4 rounded-2xl border bg-background p-5 shadow-sm sm:mt-6 sm:rounded-[2rem] sm:p-9">
@@ -113,6 +118,7 @@ export default async function NewInjectionPage({
             <div className="mt-6">
               <InjectionRecordForm
                 action={action}
+                returnToDashboardDate={returnTo ? date : undefined}
                 submitLabel="Save injection status"
                 rotation={rotation}
                 initial={{
@@ -138,9 +144,9 @@ export default async function NewInjectionPage({
       <CalendarHeader />
       <section className="mx-auto w-full max-w-4xl px-4 pb-24 pt-5 sm:px-8 sm:pt-8">
         <Button variant="ghost" size="sm" asChild>
-          <Link href={`/injections?date=${date}#site-dashboard`}>
+          <Link href={backHref}>
             <ArrowLeft className="size-4" />
-            Back to injection sites
+            {backLabel}
           </Link>
         </Button>
         <div className="mt-4 rounded-2xl border bg-background p-5 shadow-sm sm:mt-6 sm:rounded-[2rem] sm:p-9">
@@ -157,6 +163,7 @@ export default async function NewInjectionPage({
           <div className="mt-7">
             <QuickInjectionForm
               dashboardDate={date}
+              returnTo={returnTo}
               initialOccurrenceId={occurrenceId}
               initialSiteId={initialSiteId}
               options={options}

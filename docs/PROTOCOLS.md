@@ -60,6 +60,8 @@ Route/product eligibility, clinical spacing thresholds, and whether members need
 
 ### Daily actions
 
+Home shows today's injections first, followed by overdue actions, the next seven days grouped by date, and compact active/paused cycle summaries. It uses the saved account timezone, falling back to the existing browser-local date redirect when unset. Home's Log injection action opens the existing Quick Log with the exact occurrence and scheduled dose selected; a successful save refreshes and returns to Home.
+
 The dashboard groups the selected local date's scheduled injections separately from earlier unlogged occurrences. An unrecorded item today is pending; an earlier unrecorded item is overdue. Completed, skipped, and explicitly missed records are resolved. The in-app bell shows a red dot only while pending or overdue actions remain. These actions are derived from the calendar and injection records on demand—no reminder queue, background worker, or duplicate event table is used.
 
 Cycle adherence is completed occurrences divided by applicable scheduled occurrences. Prior calendar days are applicable even when still unrecorded, while future days are excluded. On the current day, resolved occurrences are included and time-aware callers may also include occurrences whose scheduled time has passed; untimed unresolved occurrences are not marked overdue prematurely. Pauses suppress planned occurrences, and cancelled cycles do not produce an adherence result.
