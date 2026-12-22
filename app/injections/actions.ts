@@ -109,7 +109,16 @@ export async function createQuickInjectionRecordAction(
   );
   const dashboardDate = String(formData.get("dashboardDate") ?? "");
   try {
-    await createInjectionRecord(actor, occurrenceId, inputFromForm(formData));
+    const asNeededCycleId = String(formData.get("asNeededCycleId") ?? "");
+    if (asNeededCycleId) {
+      const scheduleStepId = String(formData.get("asNeededStepId") ?? "");
+      const requestId = String(formData.get("asNeededRequestId") ?? "");
+      if (occurrenceId || !scheduleStepId || !requestId) throw new InjectionRecordError("Refresh Quick Log and select a protocol.", "invalid");
+      await createAsNeededInjectionRecord(actor, asNeededCycleId, inputFromForm(formData), { scheduleStepId, requestId });
+      revalidatePath(`/cycles/${asNeededCycleId}`);
+    } else {
+      await createInjectionRecord(actor, occurrenceId, inputFromForm(formData));
+    }
     revalidatePath("/dashboard");
     revalidatePath("/cycles");
     revalidatePath("/calendar/week");

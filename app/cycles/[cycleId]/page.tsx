@@ -87,6 +87,7 @@ export default async function CyclePage({ params, searchParams }: CyclePageProps
     getInjectionRecordsForCycle(actor, cycle.id),
     getCycleGoals(actor, cycle.id),
   ]);
+  const hasAsNeededSchedule = cycle.revisions.at(-1)?.steps.some(step => step.frequency === "as_needed") ?? false;
   const preparationRows = cycle.preparation?.concentrationMgPerMl
     ? (cycle.revisions.at(-1)?.steps ?? []).map((step) => ({
         ...step,
@@ -107,7 +108,7 @@ export default async function CyclePage({ params, searchParams }: CyclePageProps
         <div className="mt-4 rounded-2xl border bg-background p-5 shadow-sm sm:mt-6 sm:rounded-[2rem] sm:p-10">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div><span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold capitalize"><Activity className="size-3.5" aria-hidden="true" />{cycle.status}</span><VialyProtocolHeading showMascot={!query.created} label={cycle.name}><h1 className="mt-4 text-3xl font-bold tracking-[-0.05em] sm:mt-6 sm:text-5xl">{cycle.name}</h1></VialyProtocolHeading><p className="mt-2 text-sm text-muted-foreground sm:mt-3 sm:text-base">{cycle.startDate} → {cycle.plannedEndDate ?? "Ongoing"}</p></div>
-            {cycle.status === "active" ? <div className="flex flex-wrap gap-2">{cycle.durationType === "as_needed" ? <Button asChild><Link href={`/injections/new/as-needed?cycleId=${cycle.id}`}><CheckCircle2 className="size-4" aria-hidden="true" />Record administration</Link></Button> : null}<Button variant={cycle.durationType === "as_needed" ? "outline" : "default"} asChild><Link href={`/cycles/${cycle.id}/schedule`}><PencilLine className="size-4" aria-hidden="true" />Revise schedule</Link></Button></div> : null}
+            {cycle.status === "active" ? <div className="flex flex-wrap gap-2">{hasAsNeededSchedule ? <Button asChild><Link href={`/injections/new/as-needed?cycleId=${cycle.id}`}><CheckCircle2 className="size-4" aria-hidden="true" />Record administration</Link></Button> : null}<Button variant={hasAsNeededSchedule ? "outline" : "default"} asChild><Link href={`/cycles/${cycle.id}/schedule`}><PencilLine className="size-4" aria-hidden="true" />Revise schedule</Link></Button></div> : null}
           </div>
 
           {query.error ? <div className="mt-6"><FormMessage tone="error">{query.error}</FormMessage></div> : null}

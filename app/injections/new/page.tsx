@@ -13,11 +13,13 @@ import { requireActor } from "@/lib/auth/session";
 import { getInjectionSiteRotation } from "@/lib/injection/rotation-service";
 import {
   getDashboardInjectionActions,
+  getAsNeededInjectionOptions,
   getInjectionVolumeDefaults,
   getInjectionRecordForOccurrence,
   getScheduledOccurrence,
   InjectionRecordError,
 } from "@/lib/injection/service";
+import type { QuickInjectionOption } from "@/lib/injection/quick-options";
 import { isInjectionSiteId } from "@/lib/injection/sites";
 import { parseCalendarDate } from "@/lib/protocol-calendar/service";
 import { formatDoseAmount } from "@/lib/protocol-template/presentation";
@@ -75,8 +77,8 @@ export default async function NewInjectionPage({
       throw error;
     }
   }
-  const dashboard = await getDashboardInjectionActions(actor, date);
-  const options = dashboard.todayActions
+  const [dashboard, asNeeded] = await Promise.all([getDashboardInjectionActions(actor, date), getAsNeededInjectionOptions(actor, date)]);
+  const options: QuickInjectionOption[] = dashboard.todayActions
     .filter((action) => !action.record)
     .map((action) => action.event);
   if (
@@ -84,6 +86,7 @@ export default async function NewInjectionPage({
     !options.some((option) => option.id === selectedEvent.id)
   )
     options.unshift(selectedEvent);
+  options.push(...asNeeded);
   const [rotation, volumeDefaults] = await Promise.all([getInjectionSiteRotation(actor, date), getInjectionVolumeDefaults(actor, options)]);
 
   if (query.status === "skipped" || query.status === "missed") {
@@ -164,6 +167,7 @@ export default async function NewInjectionPage({
           <div className="mt-7">
             <QuickInjectionForm
               dashboardDate={date}
+              requestId={crypto.randomUUID()}
               returnTo={returnTo}
               volumeDefaults={volumeDefaults}
               initialOccurrenceId={occurrenceId}

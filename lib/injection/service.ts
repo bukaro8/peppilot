@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { QuickInjectionOption } from "@/lib/injection/quick-options";
 import type { TransactionSql } from "postgres";
 
 import {
@@ -300,65 +301,87 @@ export async function createInjectionRecord(
   return { recordId };
 }
 
-export async function getAsNeededInjectionOption(
+export async function getAsNeededInjectionOptions(
   actor: AuthenticatedActor,
-  cycleId: string,
-) {
+  date: string,
+): Promise<QuickInjectionOption[]> {
+  parseCalendarDate(date);
   const sql = getPostgresClient();
-  const [option] = await sql<
-    Array<{
-      catalogueEntryId: string;
-      cycleId: string;
-      cycleName: string;
-      doseAmount: string;
-      doseUnit: string;
-      peptideName: string;
-      revisionId: string;
-      scheduleStepId: string;
-    }>
-  >`
+  const options = await sql<Array<{
+    catalogueEntryId: string; cycleId: string; cycleName: string; doseAmount: string;
+    doseUnit: string; peptideName: string; revisionId: string; scheduleStepId: string; route: string | null;
+  }>>`
     select cycle.id as "cycleId", cycle.name as "cycleName", revision.id as "revisionId",
       step.id as "scheduleStepId", entry.catalogue_entry_id as "catalogueEntryId",
       catalogue.display_name as "peptideName", step.dose_amount::text as "doseAmount",
-      step.dose_unit as "doseUnit"
+      step.dose_unit as "doseUnit", step.route
     from protocol_cycle cycle
     join lateral (
       select * from protocol_cycle_schedule_revision candidate
-      where candidate.cycle_id = cycle.id order by candidate.revision_number desc limit 1
+      where candidate.cycle_id = cycle.id and candidate.effective_from <= ${date}::date
+      order by candidate.revision_number desc limit 1
     ) revision on true
     join protocol_cycle_schedule_entry entry on entry.revision_id = revision.id
     join protocol_cycle_schedule_step step on step.revision_entry_id = entry.id
     join catalogue_entry catalogue on catalogue.id = entry.catalogue_entry_id
-    where cycle.id = ${cycleId} and cycle.owner_user_id = ${actor.userId}
-      and cycle.status in ('active', 'paused') and step.frequency = 'as_needed'
-    order by step.position limit 1
+    where cycle.owner_user_id = ${actor.userId} and cycle.status = 'active'
+      and cycle.start_date <= ${date}::date
+      and (cycle.planned_end_date is null or cycle.planned_end_date >= ${date}::date)
+      and (cycle.ended_on is null or cycle.ended_on >= ${date}::date)
+      and step.frequency = 'as_needed'
+      and step.start_day <= (${date}::date - cycle.start_date + 1)
+      and (step.end_day is null or step.end_day >= (${date}::date - cycle.start_date + 1))
+      and not exists (
+        select 1 from protocol_cycle_pause pause
+        where pause.cycle_id = cycle.id and pause.paused_on <= ${date}::date
+          and (pause.resumed_on is null or pause.resumed_on > ${date}::date)
+      )
+    order by cycle.name, entry.position, step.position
   `;
-  return option ?? null;
+  // These are form choices, never generated calendar occurrences.
+  return options.map(option => ({
+    ...option, id: `as-needed:${option.cycleId}:${option.scheduleStepId}`,
+    date, timeOfDay: null, kind: "as_needed",
+  }));
+}
+
+export async function getAsNeededInjectionOption(
+  actor: AuthenticatedActor,
+  cycleId: string,
+  date = new Date().toISOString().slice(0, 10),
+  scheduleStepId?: string,
+) {
+  const options = await getAsNeededInjectionOptions(actor, date);
+  return options.find(option => option.cycleId === cycleId && (!scheduleStepId || option.scheduleStepId === scheduleStepId)) ?? null;
 }
 
 export async function createAsNeededInjectionRecord(
   actor: AuthenticatedActor,
   cycleId: string,
   input: InjectionRecordInput,
+  options: { scheduleStepId?: string; requestId?: string } = {},
 ) {
-  const option = await getAsNeededInjectionOption(actor, cycleId);
+  const value = normalizeInput(input);
+  const option = await getAsNeededInjectionOption(actor, cycleId, value.actualDate ?? undefined, options.scheduleStepId);
   if (!option)
     throw new InjectionRecordError(
-      "As-needed injection option not found.",
+      "This as-needed administration is no longer available for that date. Refresh Quick Log and choose an active cycle.",
       "not_found",
     );
-  const value = normalizeInput(input);
   if (value.status !== "completed" || !value.actualDate) {
     throw new InjectionRecordError(
       "As-needed administrations are recorded when completed.",
       "invalid",
     );
   }
-  const recordId = crypto.randomUUID();
+  if (options.requestId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(options.requestId)) {
+    throw new InjectionRecordError("Refresh Quick Log before submitting again.", "invalid");
+  }
+  const recordId = options.requestId ?? crypto.randomUUID();
   const occurrenceId = `as-needed:${option.scheduleStepId}:${recordId}:${value.actualDate}`;
   const sql = getPostgresClient();
   await assertOptInSiteEnabled(sql, actor, value.injectionSiteId);
-  await sql`
+  const inserted = await sql<{ id: string }[]>`
     insert into injection_record (
       id, owner_user_id, cycle_id, scheduled_occurrence_id, schedule_revision_id,
       schedule_step_id, catalogue_entry_id, scheduled_date, scheduled_time,
@@ -371,7 +394,18 @@ export async function createAsNeededInjectionRecord(
       ${value.actualTime}, ${value.actualDoseAmount}, ${value.actualDoseUnit},
       ${value.actualVolumeMl}, ${value.injectionSiteId}, ${value.notes}
     )
+    on conflict (id) do nothing
+    returning id
   `;
+  if (!inserted.length) {
+    const [existing] = await sql<{ id: string }[]>`
+      select id from injection_record
+      where id = ${recordId} and owner_user_id = ${actor.userId}
+        and cycle_id = ${cycleId} and schedule_step_id = ${option.scheduleStepId}
+        and status = 'completed'
+    `;
+    if (!existing) throw new InjectionRecordError("This request has already been used.", "conflict");
+  }
   return { recordId };
 }
 

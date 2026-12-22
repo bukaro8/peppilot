@@ -23,14 +23,14 @@ import { SyringeVolumeField, enteredVolumeMl, type SyringeVolumeEntry } from "@/
 import { formatSyringeVolume, mlToSyringeUnits, sameMedicationDose, type InjectionVolumeDefault } from "@/lib/injection/volume";
 import { BodyMap } from "@/components/injection/body-map";
 import type { BodyMapRotation } from "@/components/injection/body-map";
-import type { ScheduledProtocolEvent } from "@/lib/protocol-calendar/service";
+import type { QuickInjectionOption } from "@/lib/injection/quick-options";
 import {
   formatAnatomicalInjectionSite,
   type InjectionSiteId,
 } from "@/lib/injection/sites";
 import { formatDoseAmount } from "@/lib/protocol-template/presentation";
 
-type Option = ScheduledProtocolEvent;
+type Option = QuickInjectionOption;
 const initialActionState: InjectionActionState = { status: "idle" };
 
 function localNow() {
@@ -61,8 +61,10 @@ export function QuickInjectionForm({
   rotation,
   returnTo,
   volumeDefaults = {},
+  requestId,
 }: {
   dashboardDate: string;
+  requestId?: string;
   returnTo?: "dashboard";
   volumeDefaults?: Record<string, InjectionVolumeDefault>;
   initialOccurrenceId: string | null;
@@ -122,7 +124,12 @@ export function QuickInjectionForm({
 
   return (
     <form action={formAction} className="space-y-6" aria-busy={pending}><datalist id="dose-unit-options"><option value="mg" /><option value="mcg" /><option value="IU" /></datalist>
-      <input type="hidden" name="occurrenceId" value={occurrenceId} />
+      <input type="hidden" name="occurrenceId" value={selectedOption?.kind === "as_needed" ? "" : occurrenceId} />
+      {selectedOption?.kind === "as_needed" ? <>
+        <input type="hidden" name="asNeededCycleId" value={selectedOption.cycleId} />
+        <input type="hidden" name="asNeededStepId" value={selectedOption.scheduleStepId} />
+        <input type="hidden" name="asNeededRequestId" value={requestId ?? ""} />
+      </> : null}
       <input
         type="hidden"
         name="peptideName"
@@ -174,12 +181,15 @@ export function QuickInjectionForm({
               Choose active protocol
             </h2>
             <p className="text-xs text-muted-foreground">
-              Scheduled dose is filled automatically.
+              Choose a scheduled injection or an As needed protocol. Its saved dose is filled automatically.
             </p>
           </div>
         </div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {options.map((option) => {
+        <div className="mt-3 space-y-4">
+          {[{ label: "Scheduled for this day", choices: options.filter(option => option.kind !== "as_needed") }, { label: "As needed · active cycles", choices: options.filter(option => option.kind === "as_needed") }].filter(group => group.choices.length).map(group => <div key={group.label}>
+            <h3 className="mb-2 text-sm font-semibold text-muted-foreground">{group.label}</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+          {group.choices.map((option) => {
             const selected = option.id === occurrenceId;
             return (
               <button
@@ -201,18 +211,19 @@ export function QuickInjectionForm({
                 <p className="mt-3 text-sm font-semibold text-primary">
                   {formatDoseAmount(option.doseAmount)} {option.doseUnit}
                   <span className="ml-2 font-normal text-muted-foreground">
-                    {option.timeOfDay ?? "Any time"}
+                    {option.kind === "as_needed" ? "As needed" : option.timeOfDay ?? "Any time"}
                   </span>
                 </p>
               </button>
             );
           })}
+            </div></div>)}
         </div>
         {!options.length ? (
           <div className="mt-3 rounded-2xl border border-dashed p-6 text-center">
-            <p className="font-semibold">No pending scheduled injections</p>
+            <p className="font-semibold">No injections available to log</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Return to the dashboard to review activity.
+              Scheduled injections and As needed protocols from active cycles will appear here.
             </p>
           </div>
         ) : null}

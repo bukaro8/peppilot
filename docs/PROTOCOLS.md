@@ -62,6 +62,8 @@ Route/product eligibility, clinical spacing thresholds, and whether members need
 
 Quick Log and Injection Sites share the interactive anatomical map and five grouped, two-column site grids. A site card opens Quick Log from Injection Sites and selects within the form in Quick Log.
 
+After choosing an injection site, Quick Log lists the day's pending scheduled administrations and **As needed** options from the member's active cycles. On-demand choices use the applicable revision and dose stage for that date. Saving records an actual administration and returns to the refreshed site dashboard. Each new form allows another administration; retries of the same form save once.
+
 Quick Log accepts optional U-100 syringe volume (100 units = 1 mL), with mL entry under Advanced. Storage remains in mL. The latest known cycle volume is suggested only when the compound, schedule revision, scheduled dose and recorded dose match. Dose edits clear the prefill. A single-compound cycle's saved mass concentration can supply a first volume for compatible mg/mcg doses. Scheduled cards identify suggested volumes separately from recorded values. Medication IU remains a separate dose unit.
 
 ### Daily actions

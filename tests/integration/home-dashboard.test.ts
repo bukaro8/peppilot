@@ -86,4 +86,34 @@ describe("Home schedule integration", () => {
     expect(empty.actions.overdueActions).toEqual([]);
     expect(empty.upcomingDays).toEqual([]);
   });
+  it("offers only the owner's active as-needed cycles, with no automatic calendar dates", async () => {
+    const options = await injections.getAsNeededInjectionOptions(owner, date);
+    expect(options).toHaveLength(1);
+    expect(options[0]).toMatchObject({ kind: "as_needed", cycleId: prefix + "-asneeded", scheduleStepId: prefix + "-asneeded-step", doseAmount: "1.2500" });
+    expect(await injections.getAsNeededInjectionOptions(other, date)).toEqual([]);
+    expect(await injections.getAsNeededInjectionOptions(owner, "2026-12-18")).toEqual([]);
+    const calendar = await import("@/lib/protocol-calendar/service");
+    expect((await calendar.getDailySchedule(owner, date)).some(event => event.cycleId === options[0].cycleId)).toBe(false);
+    await sql`update protocol_cycle set status = 'paused' where id = ${options[0].cycleId}`;
+    expect(await injections.getAsNeededInjectionOptions(owner, date)).toEqual([]);
+    await sql`update protocol_cycle set status = 'active' where id = ${options[0].cycleId}`;
+  });
+
+  it("keeps as-needed logs private, supports repeated administrations and handles a retried submit once", async () => {
+    const cycleId = prefix + "-asneeded";
+    const step = { scheduleStepId: prefix + "-asneeded-step", requestId: crypto.randomUUID() };
+    const input = { actualDate: date, actualTime: "12:00", actualDoseAmount: "1.25", actualDoseUnit: "mcg", actualVolumeMl: "0.1", injectionSiteId: "abdomen_left_upper" as const, status: "completed" as const };
+    await expect(injections.createAsNeededInjectionRecord(other, cycleId, input, step)).rejects.toMatchObject({ code: "not_found" });
+    const [first, retried] = await Promise.all([
+      injections.createAsNeededInjectionRecord(owner, cycleId, input, step),
+      injections.createAsNeededInjectionRecord(owner, cycleId, input, step),
+    ]);
+    expect(first).toEqual(retried);
+    expect(await injections.getInjectionRecordsForCycle(owner, cycleId)).toHaveLength(1);
+    const second = await injections.createAsNeededInjectionRecord(owner, cycleId, input, { ...step, requestId: crypto.randomUUID() });
+    expect(second.recordId).not.toBe(first.recordId);
+    expect(await injections.getInjectionRecordsForCycle(owner, cycleId)).toHaveLength(2);
+    expect((await injections.getAsNeededInjectionOptions(owner, date))).toHaveLength(1);
+  });
+
 });
