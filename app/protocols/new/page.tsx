@@ -8,7 +8,7 @@ import { ProtocolHeader } from "@/components/member-protocol/protocol-header";
 import { Button } from "@/components/ui/button";
 import { requireActor } from "@/lib/auth/session";
 import { getCatalogueEntries } from "@/lib/catalogue/service";
-import { getPostgresClient } from "@/lib/db";
+import { getPrivateCompoundDefaults } from "@/lib/catalogue/private-compound";
 import { getPublishedProtocolTemplateVersionById } from "@/lib/protocol-template/service";
 
 export const metadata: Metadata = { title: "New private protocol" };
@@ -19,13 +19,13 @@ export default async function NewProtocolPage({ searchParams }: NewProtocolPageP
   const actor = await requireActor();
   const { catalogue: preferredCatalogueId, onboarding, templateVersion } = await searchParams;
   const inOnboarding = onboarding === "1";
-  const [catalogue, source] = await Promise.all([
+  const [catalogue, source, privateDefaults] = await Promise.all([
     getCatalogueEntries({ ownerUserId: actor.userId }),
     templateVersion ? getPublishedProtocolTemplateVersionById(templateVersion) : null,
+    getPrivateCompoundDefaults(actor),
   ]);
   if (templateVersion && !source) notFound();
-  const [privateCompound] = preferredCatalogueId ? await getPostgresClient()<{ kind: string; displayName: string }[]>`select kind, display_name as "displayName" from catalogue_entry where id = ${preferredCatalogueId} and owner_user_id = ${actor.userId}` : [];
-  const privateIngredients = privateCompound ? await getPostgresClient()<{ name: string }[]>`select display_name as name from catalogue_entry_ingredient where catalogue_entry_id = ${preferredCatalogueId!} order by position` : [];
+  const privateCompound = preferredCatalogueId ? privateDefaults[preferredCatalogueId] : undefined;
 
   const initial = source
     ? {
@@ -46,7 +46,7 @@ export default async function NewProtocolPage({ searchParams }: NewProtocolPageP
       }
     : privateCompound ? {
         description: null, durationDays: 7, name: privateCompound.displayName,
-        schedules: [{ catalogueEntryId: preferredCatalogueId!, daysOfWeek: [], doseAmount: "", doseUnit: "mg", doseBasis: privateCompound.kind === "blend" ? "combined_blend_mass" : "single_compound_mass", ingredientDoses: privateIngredients.map((ingredient) => ({ name: ingredient.name, dose_amount: "", dose_unit: "mg" })), endDay: 7, frequency: "daily" as const, intervalDays: null, startDay: 1, timeOfDay: null }],
+        schedules: [{ catalogueEntryId: preferredCatalogueId!, daysOfWeek: [], doseAmount: privateCompound.doseAmount, doseUnit: privateCompound.doseUnit, doseBasis: privateCompound.kind === "blend" ? "combined_blend_mass" : "single_compound_mass", ingredientDoses: privateCompound.ingredients, endDay: 7, frequency: "daily" as const, intervalDays: null, startDay: 1, timeOfDay: null }],
       } : undefined;
 
   return (
@@ -63,6 +63,7 @@ export default async function NewProtocolPage({ searchParams }: NewProtocolPageP
             <ProtocolForm
               catalogue={catalogue.map(({ id, displayName }) => ({ id, displayName }))}
               initial={initial}
+              privateDefaults={privateDefaults}
               onboarding={inOnboarding}
               preferredCatalogueId={preferredCatalogueId}
               source={source ? { name: source.name, versionId: source.id, versionNumber: source.versionNumber } : undefined}

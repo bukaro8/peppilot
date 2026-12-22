@@ -130,7 +130,7 @@ function validateContent<T extends MemberProtocolInput & { slug: string }>(
         ? parseApprovedDecimal(String(ingredient.dose_amount))
         : ingredient.dose_unit === "IU" || doseUnit === "IU" ? null
         : massInScaledMicrograms(String(ingredient.dose_amount), String(ingredient.dose_unit));
-      if (mass === null || mass <= BigInt(0)) return { success: false, error: `${label} needs positive ingredient masses.` };
+      if (mass === null || mass <= BigInt(0)) return { success: false, error: `${label}: enter a positive ingredient amount for "${ingredient.name.trim()}" with a compatible dose unit.` };
       total += mass;
     }
     if (schedule.doseBasis === "combined_blend_mass" && ingredients.length) {

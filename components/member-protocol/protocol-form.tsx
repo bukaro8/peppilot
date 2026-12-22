@@ -31,6 +31,7 @@ import {
   moveTimelineStage,
   scaleBlendIngredients,
 } from "@/lib/protocol-titration/timeline";
+import type { PrivateCompoundDefaults } from "@/lib/catalogue/private-ingredients";
 import type { ProtocolTemplateFrequency } from "@/lib/protocol-template/validation";
 
 type CatalogueOption = { displayName: string; id: string };
@@ -85,6 +86,7 @@ type Props = {
   };
   onboarding?: boolean;
   preferredCatalogueId?: string;
+  privateDefaults?: Record<string, PrivateCompoundDefaults>;
   source?: { name: string; versionId: string; versionNumber: number };
 };
 
@@ -157,6 +159,7 @@ export function ProtocolForm({
   initial,
   onboarding = false,
   preferredCatalogueId,
+  privateDefaults = {},
   source,
 }: Props) {
   const router = useRouter();
@@ -221,6 +224,7 @@ export function ProtocolForm({
         const ingredients = storedIngredients(row.ingredientDoses);
         if (
           !row.ingredientsEdited &&
+          patch.ingredientDoses === undefined &&
           ingredients.length &&
           (patch.doseAmount !== undefined || patch.doseUnit !== undefined) &&
           (next.doseUnit === "mg" || next.doseUnit === "mcg")
@@ -248,6 +252,14 @@ export function ProtocolForm({
       }),
     );
     if (affectsTimeline) setTimelineEdited(true);
+  }
+  function chooseCompound(key: string, catalogueEntryId: string) {
+    const compound = privateDefaults[catalogueEntryId];
+    update(key, compound ? {
+      catalogueEntryId, doseAmount: compound.doseAmount, doseUnit: compound.doseUnit,
+      doseBasis: compound.kind === "blend" ? "combined_blend_mass" : "single_compound_mass",
+      ingredientDoses: JSON.stringify(compound.ingredients), ingredientsEdited: true,
+    } : { catalogueEntryId });
   }
   function addStage() {
     const key = crypto.randomUUID();
@@ -424,7 +436,7 @@ export function ProtocolForm({
                             router.push("/protocols/new/compound");
                             return;
                           }
-                          update(row.key, { catalogueEntryId: event.target.value });
+                          chooseCompound(row.key, event.target.value);
                         }}
                         className="h-11 w-full rounded-xl border bg-background px-3"
                       >
@@ -589,6 +601,8 @@ export function ProtocolForm({
                             <select aria-label={`Stage ${index + 1} ingredient ${ingredientIndex + 1} unit`} value={ingredient.dose_unit} onChange={(event) => update(row.key, { ingredientDoses: JSON.stringify(storedIngredients(row.ingredientDoses).map((item, i) => i === ingredientIndex ? { ...item, dose_unit: event.target.value } : item)), ingredientsEdited: true })} className="h-11 w-full rounded-xl border bg-background px-3"><option value="mg">mg</option><option value="mcg">mcg</option><option value="IU">IU</option></select>
                             <Button type="button" variant="ghost" size="sm" onClick={() => update(row.key, { ingredientDoses: JSON.stringify(storedIngredients(row.ingredientDoses).filter((_, i) => i !== ingredientIndex)), ingredientsEdited: true })}>Remove ingredient</Button>
                             <input
+                              aria-label={`Stage ${index + 1} ingredient ${ingredientIndex + 1} amount`}
+                              placeholder="Amount"
                               inputMode="decimal"
                               value={String(ingredient.dose_amount)}
                               onChange={(event) =>
