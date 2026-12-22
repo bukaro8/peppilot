@@ -1,6 +1,8 @@
-import { ArrowRight, Compass, Menu } from "lucide-react";
+import { Compass, Menu } from "lucide-react";
 import Link from "next/link";
 
+import { InstallApp } from "@/components/pwa/install-app";
+import { InstalledAppEntry } from "@/components/pwa/installed-app-entry";
 import { VialyPlanner } from "@/components/mascot/vialy-planner";
 import { Button } from "@/components/ui/button";
 import { AppBrand } from "@/components/brand/app-brand";
@@ -18,7 +20,7 @@ const navigation = [
 
 export default function Home() {
   return (
-    <main className="relative min-h-screen overflow-hidden">
+    <InstalledAppEntry><main className="relative min-h-screen overflow-hidden">
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[38rem] bg-[radial-gradient(circle_at_75%_5%,oklch(0.91_0.07_83/.65),transparent_34%),radial-gradient(circle_at_5%_30%,oklch(0.86_0.08_292/.72),transparent_38%)]" />
 
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8 lg:px-10">
@@ -61,8 +63,7 @@ export default function Home() {
         </div>
         <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2"><VialyPlanner /></div>
         <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-2 sm:items-start">
-          <Button size="lg" className="w-full sm:w-auto" asChild><Link href="/sign-in">Get started<ArrowRight className="size-4" aria-hidden="true" /></Link></Button>
-          <p className="text-center text-sm text-muted-foreground">Secure, password-free sign in.</p>
+          <InstallApp variant="landing" />
         </div>
       </section>
 
@@ -70,6 +71,6 @@ export default function Home() {
         <p>© {new Date().getFullYear()} PepPilot</p>
         <p>Built with clarity and care.</p>
       </footer>
-    </main>
+    </main></InstalledAppEntry>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { InstallApp } from "@/components/pwa/install-app";
 import { HomeDashboard } from "@/components/dashboard/home-dashboard";
 import { VialySuccess } from "@/components/mascot/vialy-success";
 import { CalendarHeader } from "@/components/protocol-calendar/calendar-header";
@@ -32,6 +33,7 @@ export default async function DashboardPage({ searchParams }: {
         {query.welcome ? <div className="mb-4"><FormMessage tone="success">You&apos;re set up. Your schedules and next actions will appear here automatically.</FormMessage></div> : null}
         {query.onboarding === "skipped" ? <div className="mb-4"><FormMessage tone="success">Your progress is saved. Resume guided setup whenever you are ready.</FormMessage></div> : null}
         {query.recorded ? <div className="mb-4"><VialySuccess label={query.recorded}>Injection recorded. Your schedule is up to date.</VialySuccess></div> : null}
+        <InstallApp />
         <HomeDashboard data={data} date={date} timezone={profile?.timezone ?? null} />
       </section>
     </main>

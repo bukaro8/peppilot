@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
+import { InstallProvider } from "@/components/pwa/install-provider";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -38,7 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: `(function(){try{var m=matchMedia('(prefers-color-scheme:dark)');function apply(){var p=localStorage.getItem('peppilot-theme');var t=p==='light'||p==='dark'?p:m.matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}apply();m.addEventListener('change',apply);window.addEventListener('storage',apply)}catch(e){}})()` }} /></head>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased"><InstallProvider>{children}</InstallProvider></body>
     </html>
   );
 }
