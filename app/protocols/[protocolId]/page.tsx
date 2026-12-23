@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Private protocol" };
 
 type ProtocolPageProps = {
   params: Promise<{ protocolId: string }>;
-  searchParams: Promise<{ created?: string; saved?: string }>;
+  searchParams: Promise<{ celebration?: string; created?: string; saved?: string }>;
 };
 
 export default async function ProtocolPage({ params, searchParams }: ProtocolPageProps) {
@@ -54,7 +54,7 @@ export default async function ProtocolPage({ params, searchParams }: ProtocolPag
             <div className="flex flex-wrap gap-2">{<Button variant="outline" asChild><Link href={`/protocols/${protocol.id}/edit`}><Pencil className="size-4" aria-hidden="true" />Edit draft</Link></Button>}<Button asChild><Link href={activeCycles.find((cycle) => cycle.sourceProtocolId === protocol.id) ? `/cycles/${activeCycles.find((cycle) => cycle.sourceProtocolId === protocol.id)!.id}` : `/cycles/new?protocolId=${protocol.id}`}><CalendarPlus className="size-4" aria-hidden="true" />{activeCycles.some((cycle) => cycle.sourceProtocolId === protocol.id) ? "View active cycle" : "Start cycle"}</Link></Button></div>
           </div>
 
-          {query.created ? <div className="mt-6 space-y-4"><VialySuccess label={protocol.entries[0]?.displayName}>Private protocol draft created. Start its first cycle or add another protocol.</VialySuccess><div className="flex flex-col gap-2 sm:flex-row"><Button asChild><Link href={activeCycles.find((cycle) => cycle.sourceProtocolId === protocol.id) ? `/cycles/${activeCycles.find((cycle) => cycle.sourceProtocolId === protocol.id)!.id}` : `/cycles/new?protocolId=${protocol.id}`}><CalendarPlus className="size-4" aria-hidden="true" />{activeCycles.some((cycle) => cycle.sourceProtocolId === protocol.id) ? "View active cycle" : "Start cycle"}</Link></Button><Button variant="outline" asChild><Link href="/protocols/new"><Plus className="size-4" aria-hidden="true" />Add another protocol</Link></Button></div></div> : null}
+          {query.created ? <div className="mt-6 space-y-4"><VialySuccess celebrationId={query.celebration} label={protocol.entries[0]?.displayName}>Private protocol draft created. Start its first cycle or add another protocol.</VialySuccess><div className="flex flex-col gap-2 sm:flex-row"><Button asChild><Link href={activeCycles.find((cycle) => cycle.sourceProtocolId === protocol.id) ? `/cycles/${activeCycles.find((cycle) => cycle.sourceProtocolId === protocol.id)!.id}` : `/cycles/new?protocolId=${protocol.id}`}><CalendarPlus className="size-4" aria-hidden="true" />{activeCycles.some((cycle) => cycle.sourceProtocolId === protocol.id) ? "View active cycle" : "Start cycle"}</Link></Button><Button variant="outline" asChild><Link href="/protocols/new"><Plus className="size-4" aria-hidden="true" />Add another protocol</Link></Button></div></div> : null}
           {activeCycles.some((cycle) => cycle.sourceProtocolId === protocol.id) ? <Link className="mt-4 block text-sm font-semibold text-primary underline" href={`/cycles/new?protocolId=${protocol.id}`}>Start another cycle</Link> : null}
           {query.saved ? <div className="mt-6"><FormMessage tone="success">Protocol draft saved.</FormMessage></div> : null}
 

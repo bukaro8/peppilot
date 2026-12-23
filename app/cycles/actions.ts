@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { withSuccessCelebration } from "@/lib/mascot/success-celebration";
 
 import { requireActor } from "@/lib/auth/session";
 import {
@@ -83,8 +84,8 @@ export async function startProtocolCycleAction(formData: FormData) {
   }
   revalidatePath("/cycles");
   revalidatePath("/onboarding/cycles");
-  if (onboarding) redirect("/onboarding/cycles?started=1");
-  redirect(`/cycles/${result.cycleId}?created=1`);
+  if (onboarding) redirect(withSuccessCelebration("/onboarding/cycles?started=1", `cycle:${result.cycleId}`));
+  redirect(withSuccessCelebration(`/cycles/${result.cycleId}?created=1`, `cycle:${result.cycleId}`));
 }
 
 export async function pauseProtocolCycleAction(formData: FormData) {

@@ -13,7 +13,7 @@ import { getPrivateProfile } from "@/lib/profile/service";
 export const metadata: Metadata = { title: "Home" };
 
 export default async function DashboardPage({ searchParams }: {
-  searchParams: Promise<{ date?: string; onboarding?: string; welcome?: string; recorded?: string }>;
+  searchParams: Promise<{ celebration?: string; date?: string; onboarding?: string; welcome?: string; recorded?: string }>;
 }) {
   const actor = await requireActor();
   const query = await searchParams;
@@ -32,7 +32,7 @@ export default async function DashboardPage({ searchParams }: {
       <section className="mx-auto w-full max-w-6xl px-4 pb-24 pt-2 sm:px-8 sm:pt-4 lg:px-10">
         {query.welcome ? <div className="mb-4"><FormMessage tone="success">You&apos;re set up. Your schedules and next actions will appear here automatically.</FormMessage></div> : null}
         {query.onboarding === "skipped" ? <div className="mb-4"><FormMessage tone="success">Your progress is saved. Resume guided setup whenever you are ready.</FormMessage></div> : null}
-        {query.recorded ? <div className="mb-4"><VialySuccess label={query.recorded}>Injection recorded. Your schedule is up to date.</VialySuccess></div> : null}
+        {query.recorded ? <div className="mb-4"><VialySuccess celebrationId={query.celebration} label={query.recorded}>Injection recorded. Your schedule is up to date.</VialySuccess></div> : null}
         <InstallApp />
         <HomeDashboard data={data} date={date} timezone={profile?.timezone ?? null} />
       </section>

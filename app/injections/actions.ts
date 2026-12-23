@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { withSuccessCelebration } from "@/lib/mascot/success-celebration";
 
 import { syringeUnitsToMl, mlToSyringeUnits } from "@/lib/injection/volume";
 import { requireActor } from "@/lib/auth/session";
@@ -59,7 +60,7 @@ export async function createAsNeededInjectionRecordAction(
     );
     revalidatePath(`/cycles/${cycleId}`);
     revalidatePath("/injections");
-    redirect(`/injections/${result.recordId}?created=1`);
+    redirect(withSuccessCelebration(`/injections/${result.recordId}?created=1`, `injection:${result.recordId}`));
   } catch (error) {
     return actionError(error);
   }
@@ -89,9 +90,11 @@ export async function createInjectionRecordAction(
     revalidatePath("/calendar/month");
     revalidatePath("/injections");
     if (formData.get("returnTo") === "dashboard") {
-      redirect(`/dashboard?date=${encodeURIComponent(String(formData.get("dashboardDate") ?? ""))}`);
+      const href = `/dashboard?date=${encodeURIComponent(String(formData.get("dashboardDate") ?? ""))}`;
+      redirect(formData.get("status") === "completed" ? withSuccessCelebration(`${href}&recorded=Injection`, `injection:${result.recordId}`) : href);
     }
-    redirect(`/injections/${result.recordId}?created=1`);
+    const href = `/injections/${result.recordId}?created=1`;
+    redirect(formData.get("status") === "completed" ? withSuccessCelebration(href, `injection:${result.recordId}`) : href);
   } catch (error) {
     return actionError(error);
   }
@@ -109,15 +112,16 @@ export async function createQuickInjectionRecordAction(
   );
   const dashboardDate = String(formData.get("dashboardDate") ?? "");
   try {
+    let result: { recordId: string };
     const asNeededCycleId = String(formData.get("asNeededCycleId") ?? "");
     if (asNeededCycleId) {
       const scheduleStepId = String(formData.get("asNeededStepId") ?? "");
       const requestId = String(formData.get("asNeededRequestId") ?? "");
       if (occurrenceId || !scheduleStepId || !requestId) throw new InjectionRecordError("Refresh Quick Log and select a protocol.", "invalid");
-      await createAsNeededInjectionRecord(actor, asNeededCycleId, inputFromForm(formData), { scheduleStepId, requestId });
+      result = await createAsNeededInjectionRecord(actor, asNeededCycleId, inputFromForm(formData), { scheduleStepId, requestId });
       revalidatePath(`/cycles/${asNeededCycleId}`);
     } else {
-      await createInjectionRecord(actor, occurrenceId, inputFromForm(formData));
+      result = await createInjectionRecord(actor, occurrenceId, inputFromForm(formData));
     }
     revalidatePath("/dashboard");
     revalidatePath("/cycles");
@@ -125,10 +129,10 @@ export async function createQuickInjectionRecordAction(
     revalidatePath("/calendar/month");
     revalidatePath("/injections");
     if (formData.get("returnTo") === "dashboard") {
-      redirect(`/dashboard?date=${encodeURIComponent(dashboardDate)}&recorded=${encodeURIComponent(peptideName)}`);
+      redirect(withSuccessCelebration(`/dashboard?date=${encodeURIComponent(dashboardDate)}&recorded=${encodeURIComponent(peptideName)}`, `injection:${result.recordId}`));
     }
     redirect(
-      `/injections?date=${encodeURIComponent(dashboardDate)}&recorded=${encodeURIComponent(peptideName)}#site-dashboard`,
+      withSuccessCelebration(`/injections?date=${encodeURIComponent(dashboardDate)}&recorded=${encodeURIComponent(peptideName)}#site-dashboard`, `injection:${result.recordId}`),
     );
   } catch (error) {
     return actionError(error);

@@ -81,6 +81,7 @@ export default async function InjectionHistoryPage({
           date={date}
           recent={recentResult.records}
           recorded={one(query.recorded)}
+          celebrationId={one(query.celebration)}
           rotation={rotation}
         />
       </>

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { withSuccessCelebration } from "@/lib/mascot/success-celebration";
 
 import { requireActor } from "@/lib/auth/session";
 import type { MemberProtocolActionState } from "@/lib/member-protocol/action-state";
@@ -89,8 +90,8 @@ export async function createMemberProtocolAction(
       : await createMemberProtocol(actor, input);
     revalidatePath("/protocols");
     revalidatePath("/onboarding/protocols");
-    if (onboarding) redirect("/onboarding/protocols?created=1");
-    redirect(`/protocols/${result.protocolId}?created=1`);
+    if (onboarding) redirect(withSuccessCelebration("/onboarding/protocols?created=1", `protocol:${result.protocolId}`));
+    redirect(withSuccessCelebration(`/protocols/${result.protocolId}?created=1`, `protocol:${result.protocolId}`));
   } catch (error) {
     return actionError(error);
   }

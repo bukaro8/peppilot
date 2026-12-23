@@ -10,7 +10,7 @@ import { getMemberProtocols } from "@/lib/member-protocol/service";
 
 export const metadata: Metadata = { title: "Create your protocols" };
 
-export default async function OnboardingProtocolsPage({ searchParams }: { searchParams: Promise<{ created?: string }> }) {
+export default async function OnboardingProtocolsPage({ searchParams }: { searchParams: Promise<{ celebration?: string; created?: string }> }) {
   const { actor } = await requireCompletedProfile();
   const [protocols, query] = await Promise.all([
     getMemberProtocols(actor),
@@ -23,7 +23,7 @@ export default async function OnboardingProtocolsPage({ searchParams }: { search
         <p className="text-sm font-semibold uppercase tracking-wider text-primary">Step 3 of 5</p>
         <h1 className="mt-2 text-3xl font-bold tracking-[-0.04em] sm:text-4xl">Create your protocols</h1>
         <p className="mt-3 max-w-2xl leading-7 text-muted-foreground">Start with an existing template or build a custom schedule. Add one protocol now, or create several before continuing.</p>
-        {query.created ? <div className="mt-6"><VialySuccess>Protocol saved. Add another or continue when you are ready.</VialySuccess></div> : null}
+        {query.created ? <div className="mt-6"><VialySuccess celebrationId={query.celebration}>Protocol saved. Add another or continue when you are ready.</VialySuccess></div> : null}
 
         <section className="mt-8" aria-labelledby="saved-protocols-heading">
           <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 id="saved-protocols-heading" className="text-2xl font-bold">Your saved protocols</h2><p className="mt-1 text-sm text-muted-foreground">{protocols.length} saved during setup or earlier.</p></div><div className="flex flex-col gap-2 sm:flex-row"><Button variant="outline" asChild><Link href="/protocols/new?onboarding=1"><Plus className="size-4" aria-hidden="true" />Create custom protocol</Link></Button><Button asChild><Link href="/templates?onboarding=1"><BookOpen className="size-4" aria-hidden="true" />Browse protocol library</Link></Button></div></div>

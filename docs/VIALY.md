@@ -2,7 +2,7 @@
 
 Use `components/mascot/vialy.tsx` and the context mapping in `lib/mascot/vialy.ts`. The ten approved PNGs remain unchanged. Small, medium, large and hero sizes reserve intrinsic space; Next Image optimises delivery. Only the landing hero is preloaded. Belly labels use per-pose positions and are omitted where alignment is unreliable. Long names truncate; the prohibited clinic label is suppressed.
 
-Animations are optional, finite (600–700 ms), transform/opacity only and gated by `prefers-reduced-motion: no-preference`. There are no animation loops or background animation timers.
+Animations are optional, finite (up to one second), transform/opacity only and gated by `prefers-reduced-motion: no-preference`. There are no animation loops or background animation timers.
 
 Presentations include landing, dashboard, onboarding, selected calendar day, protocol/cycle/journal/measurement/injection empty states and server-confirmed success redirects. Calendar completion requires every selected-day administration to be completed and the date not to be in the future. Skipped, missed and unresolved events do not celebrate.
 
@@ -27,3 +27,7 @@ Validation for this refinement: TypeScript, ESLint, 196 unit tests, 87 isolated 
 Integrated surfaces: dashboard cycles and scheduled actions, My Cycles, cycle-date summaries, weekly/monthly occurrence rows, injection dashboard scheduled/recent cards, injection history and record summaries, Quick Log's ready-to-record card, compound library cards, approved category/preview cards and draft list cards. Existing draft detail and cycle-start summary mascots remain. Site-status tiles, adherence figures, schedule/editor rows and warnings deliberately retain their focused presentation.
 
 Card pass validation: 200 unit tests, TypeScript, ESLint and production Docker build passed. Populated local Chrome checks covered 320/390px, tablet 768px and desktop 1280px, representative light/dark cards, completed/skipped/pending calendar rows, calendar expansion, Quick Log selection and GLOW label fit. No business logic, service, schema or reference-data changes; PostgreSQL integration tests were not rerun for this UI-only pass. Physical-device and screen-reader sessions remain unverified.
+
+## Success confirmations
+
+Confirmed injection records, daily check-ins, journal saves, protocol creation and cycle starts share an inline Vialy notification with a green tick. The one-second CSS effect floats Vialy, bursts violet/orange confetti, then settles. The message remains visible. Reduced motion keeps a static confirmation. Redirect event IDs, session storage and URL consumption prevent refresh/back navigation and duplicate notifications from replaying a success.

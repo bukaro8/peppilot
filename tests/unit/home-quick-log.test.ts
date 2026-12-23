@@ -49,7 +49,7 @@ describe("Quick Log from Home", () => {
     form.set("injectionSiteId", "abdomen_left_upper");
     form.set("volumeUnit", "u100");
     form.set("syringeUnits", "10");
-    await expect(createQuickInjectionRecordAction({ status: "idle" }, form)).rejects.toThrow("Redirect /injections?date=2026-12-20&recorded=Super%20Human%20Blend#site-dashboard");
+    await expect(createQuickInjectionRecordAction({ status: "idle" }, form)).rejects.toThrow("Redirect /injections?date=2026-12-20&recorded=Super%20Human%20Blend&celebration=injection%3Aon-demand-record#site-dashboard");
     expect(mocks.create).not.toHaveBeenCalled();
     expect(mocks.createAsNeeded).toHaveBeenCalledWith(
       { userId: "owner", role: "member" }, "demand-cycle",
@@ -89,7 +89,7 @@ describe("Quick Log from Home", () => {
     expect(mocks.create).toHaveBeenCalledWith({ userId: "owner", role: "member" }, option.id, expect.any(Object));
     expect(mocks.revalidate).toHaveBeenCalledWith("/dashboard");
     form.set("returnTo", "https://attacker.example");
-    await expect(createQuickInjectionRecordAction({ status: "idle" }, form)).rejects.toThrow("Redirect /injections?date=2026-12-20&recorded=GLOW#site-dashboard");
+    await expect(createQuickInjectionRecordAction({ status: "idle" }, form)).rejects.toThrow("Redirect /injections?date=2026-12-20&recorded=GLOW&celebration=injection%3Anew-record#site-dashboard");
   });
 
   it("stores U-100 volume in mL while keeping medication IU separate", async () => {

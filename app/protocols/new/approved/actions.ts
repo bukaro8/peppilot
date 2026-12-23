@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { withSuccessCelebration } from "@/lib/mascot/success-celebration";
 import { revalidatePath } from "next/cache";
 
 import { requireActor } from "@/lib/auth/session";
@@ -83,8 +84,8 @@ export async function createApprovedProtocolAction(formData: FormData) {
       stages,
     });
     revalidatePath("/protocols");
-    if (onboarding) redirect("/onboarding/protocols?created=1");
-    redirect(`/protocols/${result.protocolId}?created=1`);
+    if (onboarding) redirect(withSuccessCelebration("/onboarding/protocols?created=1", `protocol:${result.protocolId}`));
+    redirect(withSuccessCelebration(`/protocols/${result.protocolId}?created=1`, `protocol:${result.protocolId}`));
   } catch (error) {
     if (!(error instanceof ApprovedProtocolError)) throw error;
     redirect(

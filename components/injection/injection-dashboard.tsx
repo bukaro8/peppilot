@@ -103,6 +103,7 @@ export function InjectionDashboard({
   date,
   recent,
   recorded,
+  celebrationId,
   rotation,
   volumeDefaults = {},
 }: {
@@ -114,6 +115,7 @@ export function InjectionDashboard({
   date: string;
   recent: InjectionRecordRow[];
   recorded?: string;
+  celebrationId?: string;
   volumeDefaults?: Record<string, InjectionVolumeDefault>;
   rotation: BodyMapRotation;
 }) {
@@ -125,7 +127,7 @@ export function InjectionDashboard({
       >
         {recorded ? (
           <div className="mb-5">
-            <VialySuccess label={recorded}>
+            <VialySuccess celebrationId={celebrationId} label={recorded}>
               {recorded} injection recorded successfully. Site availability has
               been refreshed.
             </VialySuccess>

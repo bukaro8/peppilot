@@ -196,3 +196,31 @@ input:not([type="checkbox"]):not([type="radio"]):focus-visible, select:focus-vis
     display: none;
   }
 }
+
+.vialy-success-confetti {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  width: 3px;
+  height: 6px;
+  border-radius: 1px;
+  background: #8b5cf6;
+  opacity: 0;
+}
+.vialy-success-confetti:nth-of-type(even) { background: #fb923c; }
+
+@keyframes vialy-success-float {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-7px); }
+  70% { transform: translateY(-4px); }
+}
+@keyframes vialy-success-confetti {
+  0%, 29% { opacity: 0; transform: translate(-50%, -5px) scale(0.5); }
+  30% { opacity: 1; transform: translate(-50%, -5px) scale(0.5); }
+  70% { opacity: 0.8; transform: translate(var(--confetti-x), var(--confetti-y)) rotate(var(--confetti-turn)); }
+  100% { opacity: 0; transform: translate(var(--confetti-x), calc(var(--confetti-y) + 8px)) rotate(var(--confetti-turn)) scale(0.8); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vialy-success-celebrate .vialy-success-mascot { animation: vialy-success-float 1s ease-in-out both; }
+  .vialy-success-celebrate .vialy-success-confetti { animation: vialy-success-confetti 1s ease-out both; }
+}

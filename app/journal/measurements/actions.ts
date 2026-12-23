@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { withSuccessCelebration } from "@/lib/mascot/success-celebration";
 
 import { requireActor } from "@/lib/auth/session";
 import { createHealthMeasurement, deleteHealthMeasurement, HealthMeasurementError, updateHealthMeasurement } from "@/lib/health/measurement-service";
@@ -29,7 +30,7 @@ export async function createMeasurementAction(_state: MeasurementActionState, fo
     const result = await createHealthMeasurement(await requireActor(), input(formData));
     revalidatePath("/journal/measurements");
     revalidatePath("/journal");
-    redirect(`/journal/measurements/${result.id}?created=1`);
+    redirect(withSuccessCelebration(`/journal/measurements/${result.id}?created=1`, `measurement:${result.id}`));
   } catch (error) { return errorState(error); }
 }
 
@@ -38,7 +39,7 @@ export async function updateMeasurementAction(id: string, _state: MeasurementAct
     await updateHealthMeasurement(await requireActor(), id, input(formData));
     revalidatePath("/journal/measurements");
     revalidatePath("/journal");
-    redirect(`/journal/measurements/${id}?saved=1`);
+    redirect(withSuccessCelebration(`/journal/measurements/${id}?saved=1`));
   } catch (error) { return errorState(error); }
 }
 

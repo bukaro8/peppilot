@@ -35,7 +35,7 @@ export const metadata: Metadata = { title: "Protocol cycle" };
 
 type CyclePageProps = {
   params: Promise<{ cycleId: string }>;
-  searchParams: Promise<{
+  searchParams: Promise<{ celebration?: string;
     created?: string;
     ended?: string;
     error?: string;
@@ -112,7 +112,7 @@ export default async function CyclePage({ params, searchParams }: CyclePageProps
           </div>
 
           {query.error ? <div className="mt-6"><FormMessage tone="error">{query.error}</FormMessage></div> : null}
-          {query.created ? <div className="mt-6 space-y-4"><VialySuccess pose="celebrate" label={cycle.name}>Independent cycle started. Its scheduled actions are ready.</VialySuccess><div className="flex flex-col gap-2 sm:flex-row"><Button asChild><Link href={`/calendar/week?date=${cycle.startDate}`}><CalendarDays className="size-4" aria-hidden="true" />View calendar</Link></Button>{cycle.sourceProtocolId ? <Button variant="outline" asChild><Link href={`/cycles/new?protocolId=${cycle.sourceProtocolId}`}><CalendarPlus className="size-4" aria-hidden="true" />Start another cycle</Link></Button> : null}</div></div> : null}
+          {query.created ? <div className="mt-6 space-y-4"><VialySuccess celebrationId={query.celebration} pose="celebrate" label={cycle.name}>Independent cycle started. Its scheduled actions are ready.</VialySuccess><div className="flex flex-col gap-2 sm:flex-row"><Button asChild><Link href={`/calendar/week?date=${cycle.startDate}`}><CalendarDays className="size-4" aria-hidden="true" />View calendar</Link></Button>{cycle.sourceProtocolId ? <Button variant="outline" asChild><Link href={`/cycles/new?protocolId=${cycle.sourceProtocolId}`}><CalendarPlus className="size-4" aria-hidden="true" />Start another cycle</Link></Button> : null}</div></div> : null}
           {query.paused ? <div className="mt-6"><FormMessage tone="success">Cycle paused and interruption recorded.</FormMessage></div> : null}
           {query.resumed ? <div className="mt-6"><FormMessage tone="success">Cycle resumed.</FormMessage></div> : null}
           {query.revised ? <div className="mt-6"><FormMessage tone="success">New schedule revision added without changing earlier history.</FormMessage></div> : null}

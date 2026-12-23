@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { withSuccessCelebration } from "@/lib/mascot/success-celebration";
 
 import { requireActor } from "@/lib/auth/session";
 import { checkInQuestions } from "@/lib/health/check-in-questions";
@@ -19,7 +20,7 @@ export async function saveCheckInAction(date: string, _state: CheckInActionState
     revalidatePath("/journal/check-ins");
     revalidatePath("/journal/symptoms");
     revalidatePath("/journal");
-    redirect(`/journal/check-ins/${date}?saved=1`);
+    redirect(withSuccessCelebration(`/journal/check-ins/${date}?saved=1`));
   } catch (error) {
     if (error instanceof CheckInError) return { message: error.message, status: "error" };
     throw error;
