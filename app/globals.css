@@ -197,30 +197,73 @@ input:not([type="checkbox"]):not([type="radio"]):focus-visible, select:focus-vis
   }
 }
 
+.vialy-success-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: max(1.5rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom));
+  background: rgb(15 13 35 / 14%);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.vialy-success-ready { opacity: 1; visibility: visible; }
+.vialy-success-stage {
+  position: relative;
+  display: flex;
+  width: min(100%, 23rem);
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+.vialy-success-stage::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -1rem;
+  left: 50%;
+  width: min(85vw, 23rem);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, rgb(167 139 250 / 32%), rgb(251 146 60 / 12%) 48%, transparent 72%);
+}
+.vialy-success-art { position: relative; flex-shrink: 0; }
 .vialy-success-confetti {
   position: absolute;
-  top: 40%;
+  top: 42%;
   left: 50%;
-  width: 3px;
-  height: 6px;
-  border-radius: 1px;
-  background: #8b5cf6;
+  width: 5px;
+  height: 9px;
+  border-radius: 2px;
+  background: #b392ff;
   opacity: 0;
 }
 .vialy-success-confetti:nth-of-type(even) { background: #fb923c; }
 
+@keyframes vialy-success-overlay {
+  0% { opacity: 0; }
+  12%, 72% { opacity: 1; }
+  100% { opacity: 0; }
+}
 @keyframes vialy-success-float {
-  0%, 100% { transform: translateY(0); }
-  30% { transform: translateY(-7px); }
-  70% { transform: translateY(-4px); }
+  0% { transform: translateY(20px) scale(0.94); }
+  30% { transform: translateY(-9px) scale(1.02); }
+  70% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(6px) scale(0.98); }
 }
 @keyframes vialy-success-confetti {
-  0%, 29% { opacity: 0; transform: translate(-50%, -5px) scale(0.5); }
-  30% { opacity: 1; transform: translate(-50%, -5px) scale(0.5); }
-  70% { opacity: 0.8; transform: translate(var(--confetti-x), var(--confetti-y)) rotate(var(--confetti-turn)); }
-  100% { opacity: 0; transform: translate(var(--confetti-x), calc(var(--confetti-y) + 8px)) rotate(var(--confetti-turn)) scale(0.8); }
+  0%, 29% { opacity: 0; transform: translate(-50%, -5px) scale(0.4); }
+  30% { opacity: 1; transform: translate(-50%, -5px) scale(0.4); }
+  70% { opacity: 1; transform: translate(var(--confetti-x), var(--confetti-y)) rotate(var(--confetti-turn)); }
+  100% { opacity: 0; transform: translate(var(--confetti-x), calc(var(--confetti-y) + 16px)) rotate(var(--confetti-turn)) scale(0.8); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .vialy-success-celebrate .vialy-success-mascot { animation: vialy-success-float 1s ease-in-out both; }
-  .vialy-success-celebrate .vialy-success-confetti { animation: vialy-success-confetti 1s ease-out both; }
+  .vialy-success-ready { animation: vialy-success-overlay 1s ease-out both; }
+  .vialy-success-ready .vialy-success-mascot { animation: vialy-success-float 1s ease-in-out both; }
+  .vialy-success-ready .vialy-success-confetti { animation: vialy-success-confetti 1s ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vialy-success-confetti { display: none; }
 }

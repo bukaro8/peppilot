@@ -58,13 +58,10 @@ describe("approved Vialy artwork", () => {
     expect(vialyGreetingPeriod(new Date("2026-12-13T23:00:00Z"), "Europe/London")).toBe("evening");
     expect(vialyGreetingPeriod(new Date("2026-12-13T09:00:00Z"), null)).toBe("morning");
   });
-  it("keeps success confirmation inline and accessible", () => {
+  it("keeps celebrations hidden until a confirmed action is claimed", () => {
     const confirmation = { label: "GLOW", children: "Injection record saved." };
     const html = renderToStaticMarkup(createElement(VialySuccess, confirmation));
-    expect(html).toContain('role="status"');
-    expect(html).toContain("Injection record saved.");
-    expect(html).toContain("lucide-check");
-    expect(html).not.toContain("vialy-bounce");
+    expect(html).toBe("");
   });
 });
 
