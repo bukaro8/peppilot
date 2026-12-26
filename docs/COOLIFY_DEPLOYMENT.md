@@ -96,3 +96,84 @@ form origins, redirects and secure cookies agree.
 After deployment, request a fresh link and test confirmation in Gmail on Android,
 Chrome and Samsung Internet. Refreshing the confirmation page must leave the link
 usable. Reusing a confirmed link must offer a new sign-in link.
+
+## Optional PepPilot Telegram bot
+
+The dedicated **PepPilot Assistant** supports `/start` and `/help` only. Login,
+injection reminders and journal check-ins are future work. There is no Nova
+integration, account linking, scheduler, or change to existing sign-in.
+
+Set these **runtime secrets** on the Coolify app resource:
+
+| Variable | Value |
+| --- | --- |
+| `TELEGRAM_BOT_TOKEN` | The dedicated PepPilot bot's token from BotFather |
+| `TELEGRAM_WEBHOOK_SECRET` | An independently generated random secret, preferably 32+ characters using `A-Z`, `a-z`, `0-9`, `_`, `-` (maximum 256) |
+
+Both Compose files forward these optional values only to the app. Missing or invalid
+credentials make `POST /api/telegram/webhook` return 503; other application features
+continue normally. Never place tokens in build arguments, source files, command-line
+arguments, request/access logs, or monitoring URLs. Disable URL capture for outgoing
+Telegram requests in any external tracing service because the API URL includes the token.
+
+### Register after deployment, with inspection first
+
+1. Deploy the application with both secrets and verify normal application health.
+   Do not register a local development endpoint using the production bot.
+2. In a trusted terminal, supply the secrets through its environment without printing
+   them. Run the snippet below first with no activation variables. It calls only
+   `getMe` and `getWebhookInfo`. Check that the username belongs to the dedicated
+   PepPilot bot. An existing webhook belonging to Nova or another service must be
+   preserved; use a different dedicated bot/token instead.
+3. Only after inspection, run the same snippet with `TELEGRAM_ACTIVATE=yes` and
+   `TELEGRAM_EXPECTED_USERNAME` set to the confirmed PepPilot bot username (without
+   `@`). These two controls are terminal-only; they are not app/Coolify configuration.
+   The script rechecks identity and refuses to replace a different existing URL.
+
+```sh
+node --input-type=module <<'JS'
+const token = process.env.TELEGRAM_BOT_TOKEN;
+const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+const target = 'https://protocols.weightpilot.uk/api/telegram/webhook';
+async function api(method, body = {}) {
+  const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(10000),
+  });
+  const data = await response.json();
+  if (!response.ok || data.ok !== true) throw new Error('Telegram request failed');
+  return data.result;
+}
+try {
+  if (!token || !/^\d+:[A-Za-z0-9_-]+$/.test(token)) throw new Error('Missing/invalid bot token');
+  const bot = await api('getMe');
+  const info = await api('getWebhookInfo');
+  console.log({ username: bot.username, webhookConfigured: Boolean(info.url),
+    webhookOrigin: info.url ? new URL(info.url).origin : null,
+    matchesPepPilotEndpoint: info.url === target, pendingUpdates: info.pending_update_count });
+  if (process.env.TELEGRAM_ACTIVATE === 'yes') {
+    if (!process.env.TELEGRAM_EXPECTED_USERNAME || bot.username !== process.env.TELEGRAM_EXPECTED_USERNAME)
+      throw new Error('Dedicated bot identity was not confirmed');
+    if (info.url && info.url !== target) throw new Error('Existing webhook preserved; registration refused');
+    if (!secret || !/^[A-Za-z0-9_-]{1,256}$/.test(secret)) throw new Error('Missing/invalid webhook secret');
+    await api('setWebhook', { url: target, secret_token: secret,
+      allowed_updates: ['message'], drop_pending_updates: false });
+    console.log('PepPilot webhook registered');
+  }
+} catch {
+  console.error('Telegram setup failed. Check credentials, bot identity and current webhook configuration.');
+  process.exitCode = 1;
+}
+JS
+```
+
+4. Repeat inspection to confirm the endpoint, then send `/start` and `/help` from a
+   controlled Telegram account. Requests without the secret header must return 401.
+   Telegram retries failed deliveries; command replies are informational and may be
+   repeated on redelivery. Durable update deduplication is required before adding
+   account-changing actions or scheduled work. This foundation stores no chat IDs,
+   message contents, or account associations.
+
+Webhook registration is never performed during application startup or build.
+See Telegram's [webhook setup](https://core.telegram.org/bots/api#setwebhook) and
+[configuration inspection](https://core.telegram.org/bots/api#getwebhookinfo).

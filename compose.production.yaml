@@ -17,6 +17,8 @@ services:
       SMTP_USER: "${SMTP_USER:?SMTP_USER must be set to resend}"
       SMTP_PASSWORD: "${SMTP_PASSWORD:?SMTP_PASSWORD must be set to the Resend API key}"
       NODE_ENV: production
+      TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
+      TELEGRAM_WEBHOOK_SECRET: "${TELEGRAM_WEBHOOK_SECRET:-}"
       NEXT_TELEMETRY_DISABLED: "1"
     expose:
       - "3000"
